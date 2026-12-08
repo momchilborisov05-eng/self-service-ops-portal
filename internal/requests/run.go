@@ -37,11 +37,15 @@ const (
 //
 // The conditional approved -> running write decides who starts the job: a
 // caller that loses it (ErrConflict) does nothing, so two approvers or two
-// pollers can never start the same job twice. The run_started event is
-// written once Rundeck answered, so it can name the execution. If the job
-// cannot be started the request moves on to failed. A crash between the
-// write and the Rundeck call leaves a running request without an execution
-// id; PollOnce fails it after StartTimeout.
+// pollers can never start the same job twice. Right after that write the
+// run_started event is appended, so the audit trail has the status change
+// before anything else can happen to the request; only then is Rundeck
+// called. A failed event write is logged and does not stop the job: its error
+// is returned at the end with the real outcome. When Rundeck accepts the job
+// the execution id is saved on the request (no second event); when it refuses
+// it the request moves on to failed. A crash between the write and the
+// Rundeck call leaves a running request without an execution id; PollOnce
+// fails it after StartTimeout.
 //
 // Once it owns the run it ignores the caller's cancellation, so the outcome
 // is always recorded.
@@ -74,6 +78,7 @@ func (s *Service) startRun(ctx context.Context, id string) (runOutcome, error) {
 	}
 	defer s.syncJira(ctx, id)
 	log := s.log.With("request", id)
+	eventErr := s.appendEvent(ctx, id, at, StatusApproved, started) // logged inside
 
 	options := catalog.ToOptions(r.Fields)
 	options["request_id"] = r.ID
@@ -83,14 +88,13 @@ func (s *Service) startRun(ctx context.Context, id string) (runOutcome, error) {
 
 	if runErr != nil {
 		log.Warn("rundeck start failed", "job", item.Rundeck.JobID, "err", runErr)
-		_ = s.appendEvent(ctx, id, at, StatusApproved, started)
 		if _, err := s.recordChange(ctx, r, statusChange{
 			to: StatusFailed, by: system, action: ActionFailed,
 			detail: "rundeck start failed: " + runErr.Error(),
 		}); err != nil {
-			return runFailed, fmt.Errorf("requests: mark failed after rundeck start failed: %w", err)
+			return runFailed, errors.Join(eventErr, fmt.Errorf("requests: mark failed after rundeck start failed: %w", err))
 		}
-		return runFailed, nil
+		return runFailed, eventErr
 	}
 
 	if _, err := s.store.Modify(ctx, id, func(x *Request) {
@@ -98,11 +102,10 @@ func (s *Service) startRun(ctx context.Context, id string) (runOutcome, error) {
 		x.RundeckStatus = rundeckRunning
 	}); err != nil {
 		log.Error("rundeck job started but its execution id was not saved", "execution", execID, "err", err)
-		return runStarted, fmt.Errorf("requests: save execution id %s: %w", execID, err)
+		return runStarted, errors.Join(eventErr, fmt.Errorf("requests: save execution id %s: %w", execID, err))
 	}
-	started.detail = "execution " + execID
 	log.Info("rundeck job started", "execution", execID)
-	return runStarted, s.appendEvent(ctx, id, at, StatusApproved, started)
+	return runStarted, eventErr
 }
 
 // PollStats counts what one PollOnce pass did.

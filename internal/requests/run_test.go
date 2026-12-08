@@ -85,9 +85,35 @@ func TestSubmitStagingRestartStartsRun(t *testing.T) {
 	}
 	evs := events(t, svc, alice, r.ID)
 	started := evs[len(evs)-1]
-	if started.Action != "run_started" || started.ActorSub != "system" || started.Detail != "execution 1" ||
-		started.From != requests.StatusApproved || started.To != requests.StatusRunning {
+	if started.Action != "run_started" || started.ActorSub != "system" || started.Detail != "" ||
+		started.From != requests.StatusApproved || started.To != requests.StatusRunning || !started.At.Equal(r.StartedAt) {
 		t.Fatalf("run_started event = %+v", started)
+	}
+}
+
+// The audit event of approved -> running is written before Rundeck is called,
+// so nothing the run causes can appear in the timeline before it.
+func TestRunStartedEventWrittenBeforeRunJob(t *testing.T) {
+	svc, store, _, runner, _ := newTestService(t)
+	var seen []requests.Event
+	runner.setOnRun(func(options map[string]string) {
+		evs, err := store.Events(context.Background(), options["request_id"])
+		if err != nil {
+			t.Errorf("Events: %v", err)
+		}
+		seen = evs
+	})
+	r := startStaging(t, svc)
+
+	if len(seen) == 0 {
+		t.Fatalf("RunJob saw no events")
+	}
+	last := seen[len(seen)-1]
+	if last.Action != "run_started" || last.From != requests.StatusApproved || last.To != requests.StatusRunning || last.ActorSub != "system" {
+		t.Fatalf("last event when RunJob was entered = %+v", last)
+	}
+	if got := actions(events(t, svc, alice, r.ID)); !reflect.DeepEqual(got, []string{"submitted", "auto_approved", "run_started"}) {
+		t.Fatalf("events = %v, want no second run_started", got)
 	}
 }
 
@@ -102,8 +128,12 @@ func TestRunStartFailureMarksFailed(t *testing.T) {
 	if r.FinishedAt.IsZero() {
 		t.Fatalf("FinishedAt not set")
 	}
-	if got := actions(events(t, svc, alice, r.ID)); !reflect.DeepEqual(got, []string{"submitted", "auto_approved", "run_started", "failed"}) {
-		t.Fatalf("events = %v", got)
+	got := actions(events(t, svc, alice, r.ID))
+	if !reflect.DeepEqual(got, []string{"submitted", "auto_approved", "run_started", "failed"}) {
+		t.Fatalf("events = %v, want exactly one run_started then failed", got)
+	}
+	if r.RundeckExecID != "" {
+		t.Fatalf("RundeckExecID = %q, want empty", r.RundeckExecID)
 	}
 	last := lastEvent(t, store, r.ID)
 	if !strings.Contains(last.Detail, "rundeck start failed") || !strings.Contains(last.Detail, "status 503") || last.ActorSub != "system" {

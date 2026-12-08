@@ -169,11 +169,19 @@ type fakeRunner struct {
 	runs     []runCall
 	statuses map[string][]string
 	failRun  error
+	onRun    func(options map[string]string) // called first in RunJob, outside mu
 }
 
 var _ requests.Runner = (*fakeRunner)(nil)
 
 func (f *fakeRunner) RunJob(_ context.Context, jobID string, options map[string]string) (string, error) {
+	f.mu.Lock()
+	onRun := f.onRun
+	f.mu.Unlock()
+	if onRun != nil {
+		onRun(options)
+	}
+
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	opts := make(map[string]string, len(options))
@@ -213,6 +221,12 @@ func (f *fakeRunner) script(execID string, statuses ...string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.statuses[execID] = statuses
+}
+
+func (f *fakeRunner) setOnRun(hook func(options map[string]string)) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.onRun = hook
 }
 
 func (f *fakeRunner) setFailRun(err error) {
