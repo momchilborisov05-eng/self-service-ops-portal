@@ -197,6 +197,16 @@ func idempotencyScopedPerUser(t *testing.T, s requests.Store, clk *testclock.Clo
 	if b.RequesterSub != "u-bob" {
 		t.Fatalf("bob's request belongs to %q", b.RequesterSub)
 	}
+
+	// Colons in sub or key must not make different (sub, key) pairs collide.
+	c, createdC, errC := s.Create(ctx, newReq("a:b"), "c")
+	d, createdD, errD := s.Create(ctx, newReq("a"), "b:c")
+	if errC != nil || errD != nil || !createdC || !createdD {
+		t.Fatalf("colon pair: created %v/%v, errors %v/%v", createdC, createdD, errC, errD)
+	}
+	if c.ID == d.ID || d.RequesterSub != "a" {
+		t.Fatalf("(a:b, c) and (a, b:c) collided: %s vs %s (requester %q)", c.ID, d.ID, d.RequesterSub)
+	}
 }
 
 func idempotencyExpires(t *testing.T, s requests.Store, clk *testclock.Clock) {

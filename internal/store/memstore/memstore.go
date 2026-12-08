@@ -12,6 +12,10 @@ import (
 	"github.com/momchilborisov05-eng/self-service-ops-portal/internal/requests"
 )
 
+// idemKey scopes an Idempotency-Key to its requester. A struct cannot collide
+// the way a joined string can ("a:b"+"c" vs "a"+"b:c").
+type idemKey struct{ sub, key string }
+
 type idemEntry struct {
 	id        string
 	createdAt time.Time
@@ -30,7 +34,7 @@ type Store struct {
 	requests map[string]requests.Request
 	order    map[string]int // creation counter, breaks CreatedAt ties
 	nextOrd  int
-	idem     map[string]idemEntry // sub + ":" + key
+	idem     map[idemKey]idemEntry
 	events   map[string][]storedEvent
 	nextEvt  int
 }
@@ -41,7 +45,7 @@ func New(now func() time.Time) *Store {
 		now:      now,
 		requests: map[string]requests.Request{},
 		order:    map[string]int{},
-		idem:     map[string]idemEntry{},
+		idem:     map[idemKey]idemEntry{},
 		events:   map[string][]storedEvent{},
 	}
 }
@@ -56,12 +60,12 @@ func newID() string {
 	return "req_" + hex.EncodeToString(b[:])
 }
 
-func (s *Store) Create(_ context.Context, r requests.Request, idemKey string) (requests.Request, bool, error) {
+func (s *Store) Create(_ context.Context, r requests.Request, key string) (requests.Request, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := s.now()
-	ik := r.RequesterSub + ":" + idemKey
-	if idemKey != "" {
+	ik := idemKey{sub: r.RequesterSub, key: key}
+	if key != "" {
 		if e, ok := s.idem[ik]; ok && now.Sub(e.createdAt) <= requests.IdempotencyTTL {
 			return clone(s.requests[e.id]), false, nil
 		}
@@ -74,14 +78,14 @@ func (s *Store) Create(_ context.Context, r requests.Request, idemKey string) (r
 	}
 	r.Version = 1
 	r.CreatedAt, r.UpdatedAt = now, now
-	r.IdempotencyKey = idemKey
+	r.IdempotencyKey = key
 	if r.Status == "" {
 		r.Status = requests.StatusSubmitted
 	}
 	s.requests[r.ID] = r
 	s.nextOrd++
 	s.order[r.ID] = s.nextOrd
-	if idemKey != "" {
+	if key != "" {
 		s.idem[ik] = idemEntry{id: r.ID, createdAt: now}
 	}
 	return clone(r), true, nil
