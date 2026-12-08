@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -255,6 +256,34 @@ func TestUnauthorized401(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), testToken+"\"") || strings.Contains(err.Error(), "Basic") {
 		t.Fatalf("error leaks credentials: %v", err)
+	}
+}
+
+func TestAPIErrorPermanent(t *testing.T) {
+	cases := map[int]bool{400: true, 404: true, 401: false, 403: false, 409: false, 429: false, 500: false, 503: false}
+	for code, want := range cases {
+		err := fmt.Errorf("wrapped: %w", &APIError{StatusCode: code})
+		var p interface{ Permanent() bool }
+		if !errors.As(err, &p) {
+			t.Fatalf("%d: errors.As found no Permanent method", code)
+		}
+		if got := p.Permanent(); got != want {
+			t.Errorf("status %d: Permanent() = %v, want %v", code, got, want)
+		}
+	}
+}
+
+func TestTransitionNotFoundIsPermanent(t *testing.T) {
+	if ErrTransitionNotFound.Error() != "jira: transition not found" {
+		t.Fatalf("message = %q", ErrTransitionNotFound.Error())
+	}
+	err := fmt.Errorf("%w: %q for %s", ErrTransitionNotFound, "Teleport", "NW-1")
+	if !errors.Is(err, ErrTransitionNotFound) {
+		t.Fatalf("errors.Is lost ErrTransitionNotFound: %v", err)
+	}
+	var p interface{ Permanent() bool }
+	if !errors.As(err, &p) || !p.Permanent() {
+		t.Fatalf("ErrTransitionNotFound is not permanent: %v", err)
 	}
 }
 

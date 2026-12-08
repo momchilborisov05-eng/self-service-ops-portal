@@ -16,7 +16,15 @@ import (
 	"github.com/momchilborisov05-eng/self-service-ops-portal/internal/testclock"
 )
 
+// errFake is a temporary failure, as a timeout or a 401 would be.
 var errFake = errors.New("fake: unavailable")
+
+// permanentErr is a failure a retry cannot fix, as Jira's 400, 404 or
+// "transition not found" are. The service recognises it by its method.
+type permanentErr struct{ msg string }
+
+func (e permanentErr) Error() string { return e.msg }
+func (permanentErr) Permanent() bool { return true }
 
 type createCall struct{ RequestTypeID, Summary, Description string }
 
@@ -25,8 +33,11 @@ type commentCall struct{ Key, Body string }
 type transitionCall struct{ Key, Name string }
 
 // fakeTickets is a Ticketing that records every call. failCreate and
-// failComment make the next N calls of that kind fail; a transition whose
-// name is in transitionMissing fails as if the request type lacked it.
+// failComment make the next N calls of that kind fail with errFake;
+// permanentComment makes the next N comments fail with a permanentErr; a
+// transition whose name is in transitionMissing fails permanently as if the
+// request type lacked it. When createRelease is set, CreateTicket reports on
+// createEntered and then waits until createRelease is closed.
 type fakeTickets struct {
 	mu                sync.Mutex
 	next              int
@@ -35,12 +46,23 @@ type fakeTickets struct {
 	transitions       []transitionCall
 	failCreate        int
 	failComment       int
+	permanentComment  int
 	transitionMissing map[string]bool
+	createEntered     chan struct{}
+	createRelease     chan struct{}
 }
 
 var _ requests.Ticketing = (*fakeTickets)(nil)
 
 func (f *fakeTickets) CreateTicket(_ context.Context, requestTypeID, summary, description string) (string, error) {
+	f.mu.Lock()
+	entered, release := f.createEntered, f.createRelease
+	f.mu.Unlock()
+	if release != nil {
+		entered <- struct{}{}
+		<-release
+	}
+
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.creates = append(f.creates, createCall{requestTypeID, summary, description})
@@ -60,6 +82,10 @@ func (f *fakeTickets) Comment(_ context.Context, key, body string) error {
 		f.failComment--
 		return errFake
 	}
+	if f.permanentComment > 0 {
+		f.permanentComment--
+		return permanentErr{"fake: comment rejected"}
+	}
 	return nil
 }
 
@@ -68,7 +94,7 @@ func (f *fakeTickets) Transition(_ context.Context, key, name string) error {
 	defer f.mu.Unlock()
 	f.transitions = append(f.transitions, transitionCall{key, name})
 	if f.transitionMissing[name] {
-		return fmt.Errorf("fake: transition %q not found for %s", name, key)
+		return permanentErr{fmt.Sprintf("fake: transition %q not found for %s", name, key)}
 	}
 	return nil
 }
@@ -77,6 +103,38 @@ func (f *fakeTickets) setFailCreate(n int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.failCreate = n
+}
+
+func (f *fakeTickets) setFailComment(n int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.failComment = n
+}
+
+func (f *fakeTickets) setPermanentComment(n int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.permanentComment = n
+}
+
+func (f *fakeTickets) setTransitionMissing(names ...string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.transitionMissing = map[string]bool{}
+	for _, n := range names {
+		f.transitionMissing[n] = true
+	}
+}
+
+// gateCreate makes every later CreateTicket call wait. It returns the channel
+// each call reports on when it starts waiting, and a release func.
+func (f *fakeTickets) gateCreate(n int) (entered <-chan struct{}, release func()) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.createEntered = make(chan struct{}, n)
+	f.createRelease = make(chan struct{})
+	ch := f.createRelease
+	return f.createEntered, func() { close(ch) }
 }
 
 func (f *fakeTickets) createCalls() []createCall {
@@ -150,6 +208,19 @@ func (f *fakeRunner) runCalls() []runCall {
 	return append([]runCall(nil), f.runs...)
 }
 
+// script sets the ExecutionStatus answers for one execution id.
+func (f *fakeRunner) script(execID string, statuses ...string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.statuses[execID] = statuses
+}
+
+func (f *fakeRunner) setFailRun(err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.failRun = err
+}
+
 var (
 	alice = auth.Principal{Subject: "u-alice", Name: "Alice Petrova", Email: "alice@northwind.example"}
 	bob   = auth.Principal{Subject: "u-bob", Name: "Bob Ivanov", Email: "bob@northwind.example", Groups: []string{auth.GroupApprovers}}
@@ -172,14 +243,25 @@ func loadCatalog(t *testing.T) *catalog.Catalog {
 // are r1, r2, .... Log is left nil on purpose: the service must cope.
 func newTestService(t *testing.T) (*requests.Service, *memstore.Store, *fakeTickets, *fakeRunner, *testclock.Clock) {
 	t.Helper()
+	return newTestServiceWith(t, nil)
+}
+
+// newTestServiceWith is newTestService with the service's view of the store
+// wrapped by wrap (nil means no wrapper).
+func newTestServiceWith(t *testing.T, wrap func(*memstore.Store) requests.Store) (*requests.Service, *memstore.Store, *fakeTickets, *fakeRunner, *testclock.Clock) {
+	t.Helper()
 	clock := testclock.New(testStart)
 	store := memstore.New(clock.Now)
+	var svcStore requests.Store = store
+	if wrap != nil {
+		svcStore = wrap(store)
+	}
 	tickets := &fakeTickets{}
 	runner := &fakeRunner{statuses: map[string][]string{}}
 	var mu sync.Mutex
 	n := 0
 	svc, err := requests.NewService(requests.Deps{
-		Store:   store,
+		Store:   svcStore,
 		Catalog: loadCatalog(t),
 		Tickets: tickets,
 		Runner:  runner,

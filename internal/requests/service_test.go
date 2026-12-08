@@ -104,11 +104,11 @@ func TestSubmitStagingRestartAutoApproved(t *testing.T) {
 	svc, _, _, _, _ := newTestService(t)
 	r := submit(t, svc, alice, "restart-service", stagingRestart())
 
-	if r.Status != requests.StatusApproved {
-		t.Fatalf("status = %s, want approved", r.Status)
+	if r.Status != requests.StatusRunning || r.RundeckExecID != "1" {
+		t.Fatalf("status = %s, exec id = %q; want running, 1", r.Status, r.RundeckExecID)
 	}
 	evs := events(t, svc, alice, r.ID)
-	if got := actions(evs); !reflect.DeepEqual(got, []string{"submitted", "auto_approved"}) {
+	if got := actions(evs); !reflect.DeepEqual(got, []string{"submitted", "auto_approved", "run_started"}) {
 		t.Fatalf("events = %v", got)
 	}
 	if evs[0].ActorSub != "u-alice" || evs[1].ActorSub != "system" || evs[1].ActorName != "Portal" {
@@ -158,7 +158,7 @@ func TestSubmitNormalizesAliases(t *testing.T) {
 func TestSubmitWholeNumberAutoApprovedAndLargeNeedsApproval(t *testing.T) {
 	svc, _, _, _, _ := newTestService(t)
 	small := submit(t, svc, alice, "dev-environment", map[string]any{"name": "feature-x", "ttl_hours": float64(24), "size": "small"})
-	if small.Status != requests.StatusApproved || small.Fields["ttl_hours"] != 24 || small.Fields["size"] != "S" {
+	if small.Status != requests.StatusRunning || small.Fields["ttl_hours"] != 24 || small.Fields["size"] != "S" {
 		t.Fatalf("small = %s %v", small.Status, small.Fields)
 	}
 	large := submit(t, svc, alice, "dev-environment", map[string]any{"name": "feature-y", "ttl_hours": float64(48), "size": "M"})
@@ -246,16 +246,19 @@ func TestApproveByApprover(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Approve: %v", err)
 	}
-	if got.Status != requests.StatusApproved {
-		t.Fatalf("status = %s, want approved", got.Status)
+	if got.Status != requests.StatusRunning {
+		t.Fatalf("status = %s, want running", got.Status)
 	}
 	evs := events(t, svc, alice, r.ID)
-	last := evs[len(evs)-1]
-	if last.Action != "approved" || last.ActorName != "Bob Ivanov" || last.ActorSub != "u-bob" {
-		t.Fatalf("last event = %+v", last)
+	if got := actions(evs); !reflect.DeepEqual(got, []string{"submitted", "sent_for_approval", "approved", "run_started"}) {
+		t.Fatalf("events = %v", got)
+	}
+	approved := evs[2]
+	if approved.ActorName != "Bob Ivanov" || approved.ActorSub != "u-bob" {
+		t.Fatalf("approved event = %+v", approved)
 	}
 	comments := tickets.commentCalls()
-	if len(comments) == 0 || comments[len(comments)-1].Body != "Status changed from pending_approval to approved by Bob Ivanov." {
+	if len(comments) < 2 || comments[len(comments)-2].Body != "Status changed from pending_approval to approved by Bob Ivanov." {
 		t.Fatalf("comments = %+v", comments)
 	}
 }
@@ -465,12 +468,12 @@ func TestAuditAdminOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("carol Audit: %v", err)
 	}
-	if got := actions(evs); !reflect.DeepEqual(got, []string{"approved", "sent_for_approval", "submitted"}) {
+	if got := actions(evs); !reflect.DeepEqual(got, []string{"run_started", "approved", "sent_for_approval", "submitted"}) {
 		t.Fatalf("audit = %v, want newest first", got)
 	}
 	for _, limit := range []int{0, -5} {
 		evs, err := svc.Audit(ctx, carol, limit)
-		if err != nil || len(evs) != 1 || evs[0].Action != "approved" {
+		if err != nil || len(evs) != 1 || evs[0].Action != "run_started" {
 			t.Fatalf("Audit(limit=%d) = %v, %v; want the newest event only", limit, actions(evs), err)
 		}
 	}

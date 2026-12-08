@@ -17,9 +17,18 @@ import (
 	"github.com/momchilborisov05-eng/self-service-ops-portal/internal/httpx"
 )
 
+// permanentError is a comparable sentinel error that sending the same call
+// again cannot fix.
+type permanentError string
+
+func (e permanentError) Error() string { return string(e) }
+
+// Permanent reports true: a retry gets the same answer.
+func (permanentError) Permanent() bool { return true }
+
 // ErrTransitionNotFound is wrapped by Transition when the request has no
-// transition with the given name.
-var ErrTransitionNotFound = errors.New("jira: transition not found")
+// transition with the given name. It is permanent.
+var ErrTransitionNotFound error = permanentError("jira: transition not found")
 
 // APIError is a non-2xx answer from Jira.
 type APIError struct {
@@ -32,6 +41,14 @@ func (e *APIError) Error() string {
 		return fmt.Sprintf("jira: status %d", e.StatusCode)
 	}
 	return fmt.Sprintf("jira: status %d: %s", e.StatusCode, e.Message)
+}
+
+// Permanent reports whether sending the same call again cannot succeed: true
+// for 400 (Jira rejected the call itself) and 404 (the request or ticket is
+// gone). Everything else, 401 and 403 included, may recover later, for
+// example after a token is rotated.
+func (e *APIError) Permanent() bool {
+	return e.StatusCode == http.StatusBadRequest || e.StatusCode == http.StatusNotFound
 }
 
 // Config configures a Client. Retry's Idempotent field is ignored: the client
