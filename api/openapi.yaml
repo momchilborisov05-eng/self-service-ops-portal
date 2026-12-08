@@ -1,0 +1,847 @@
+openapi: 3.1.0
+info:
+  title: Self-Service Ops Portal API
+  version: 1.0.0
+  description: |
+    JSON API of the self-service ops portal. A signed-in user picks an item
+    from the service catalog and submits a request; approvers decide on it;
+    approved requests run as Rundeck jobs and are mirrored to Jira Service
+    Management tickets.
+
+    Every response is JSON. Errors use the `Error` schema with a fixed
+    message per code; internal details are only in the server log.
+
+    Every response carries `X-Request-Id`. A client may send its own
+    `X-Request-Id` (1-64 characters from `A-Z a-z 0-9 -`); any other value
+    is replaced by a generated one.
+
+    Every response has `X-Content-Type-Options: nosniff`; responses under
+    `/api/` also have `Cache-Control: no-store`. Request bodies are limited
+    to 64 KB, must be a single JSON object and must not contain unknown
+    fields.
+
+    A path the server does not know gives 404 `not_found` (no token needed).
+    A known path called with a method it does not have gives 405
+    `method_not_allowed` with an `Allow` header.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+tags:
+  - name: health
+  - name: catalog
+  - name: requests
+  - name: approvals
+  - name: audit
+paths:
+  /healthz:
+    get:
+      tags: [health]
+      summary: Liveness check
+      operationId: healthz
+      security: []
+      responses:
+        '200':
+          description: The process is up.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+              example:
+                status: ok
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /readyz:
+    get:
+      tags: [health]
+      summary: Readiness check
+      description: 503 when a dependency the server needs is not ready. The reason is only in the log.
+      operationId: readyz
+      security: []
+      responses:
+        '200':
+          description: Ready to serve.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+              example:
+                status: ok
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '503':
+          description: Not ready.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+              example:
+                status: unavailable
+  /api/catalog:
+    get:
+      tags: [catalog]
+      summary: The service catalog
+      description: Items a user can request, with their fields and approval rule. Jira and Rundeck mappings, keywords and aliases are not included.
+      operationId: getCatalog
+      responses:
+        '200':
+          description: The catalog.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CatalogItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /api/suggest:
+    post:
+      tags: [catalog]
+      summary: Suggest a catalog item for a free-text request
+      description: |
+        The text is trimmed and must then hold 1 to 2000 Unicode code points
+        (422 `text: required` or `text: too_long` otherwise). The suggestion
+        only pre-fills a form; nothing is submitted.
+      operationId: suggest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text:
+                  type: string
+                  description: 1-2000 code points after trimming.
+            example:
+              text: restart checkout-api in prod, pods keep crashing
+      responses:
+        '200':
+          description: The suggestion.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuggestResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /api/requests:
+    post:
+      tags: [requests]
+      summary: Submit a request
+      description: |
+        Validates the fields against the catalog item, stores the request and
+        either sends it for approval or approves it on its own (and starts
+        its run). A missing or null `fields` is treated as `{}`. An unknown
+        `catalogItemId` gives 422 with `fields.catalogItemId: unknown`.
+      operationId: createRequest
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [catalogItemId]
+              properties:
+                catalogItemId:
+                  type: string
+                fields:
+                  type: [object, 'null']
+                  additionalProperties: true
+                  description: Field name to value. Integer fields take JSON numbers, not strings.
+            example:
+              catalogItemId: restart-service
+              fields:
+                service: checkout-api
+                environment: production
+                reason: Pods keep crashing
+      responses:
+        '200':
+          description: Replay of an earlier submit with the same Idempotency-Key. The first request is returned as it is now; nothing new is done.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Idempotent-Replayed:
+              $ref: '#/components/headers/IdempotentReplayed'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '201':
+          description: The request was created.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+            Location:
+              description: Path of the new request, `/api/requests/{id}`.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Request'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/Internal'
+    get:
+      tags: [requests]
+      summary: List requests
+      description: With `mine=true`, the caller's own requests. Without it (or with `mine=false`), every request; admins only. Newest first.
+      operationId: listRequests
+      parameters:
+        - name: mine
+          in: query
+          required: false
+          description: Exactly `true` or `false`; any other value, or the parameter sent twice, gives 400.
+          schema:
+            type: string
+            enum: ['true', 'false']
+      responses:
+        '200':
+          description: The requests.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /api/requests/{id}:
+    get:
+      tags: [requests]
+      summary: A request and its events
+      description: Visible to its requester, approvers and admins. Anyone else gets 404, so ids do not leak. Events are oldest first.
+      operationId: getRequest
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: The request and its audit trail.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [request, events]
+                properties:
+                  request:
+                    $ref: '#/components/schemas/Request'
+                  events:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /api/approvals:
+    get:
+      tags: [approvals]
+      summary: Requests waiting for the caller's decision
+      description: Requests in `pending_approval` that the caller did not submit, oldest first. Approvers only.
+      operationId: listApprovals
+      responses:
+        '200':
+          description: The requests.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /api/requests/{id}/approve:
+    post:
+      tags: [approvals]
+      summary: Approve a pending request
+      description: Approvers only, and never one's own request (403 `self_approval`). The run starts at once. The comment is optional.
+      operationId: approveRequest
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        $ref: '#/components/requestBodies/Decision'
+      responses:
+        '200':
+          $ref: '#/components/responses/RequestResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrSelfApproval'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /api/requests/{id}/reject:
+    post:
+      tags: [approvals]
+      summary: Reject a pending request
+      description: Approvers only, and never one's own request. The comment is required (422 `comment: required`).
+      operationId: rejectRequest
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        $ref: '#/components/requestBodies/Decision'
+      responses:
+        '200':
+          $ref: '#/components/responses/RequestResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ForbiddenOrSelfApproval'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /api/requests/{id}/cancel:
+    post:
+      tags: [requests]
+      summary: Cancel a request that has not started running
+      description: The requester or an admin. A request that is running or finished gives 409. The comment is optional.
+      operationId: cancelRequest
+      parameters:
+        - $ref: '#/components/parameters/RequestId'
+      requestBody:
+        $ref: '#/components/requestBodies/Decision'
+      responses:
+        '200':
+          $ref: '#/components/responses/RequestResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/Internal'
+  /api/audit:
+    get:
+      tags: [audit]
+      summary: The newest events across all requests
+      description: Admins only. Newest first. Each item carries the title of its request.
+      operationId: listAudit
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: How many events to return. Absent or empty means 100. Values above 500 are treated as 500. Not a whole number, below 1, or sent twice gives 400.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        '200':
+          description: The events.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/Internal'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: An OIDC ID token from the configured issuer. The scheme name is matched case-insensitively.
+  parameters:
+    RequestId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        Makes a submit safe to retry. Scoped per user: two users may use the
+        same key. A key is kept for 24 hours. Sending the same key again
+        returns the first request with 200 and `Idempotent-Replayed: true`;
+        the body of the replay is not compared with the first one. A header
+        that is present must hold exactly one value matching the pattern
+        (an empty value is a 400).
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_.:-]{1,128}$'
+  headers:
+    XRequestId:
+      description: The request id, echoed from the client when well formed, else generated. Quote it when reporting a problem.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9-]{1,64}$'
+    IdempotentReplayed:
+      description: Present, with the value `true`, when the response replays an earlier submit with the same Idempotency-Key.
+      schema:
+        type: string
+        enum: ['true']
+    WWWAuthenticate:
+      description: '`Bearer realm="ops-portal"`, plus `, error="invalid_token"` when a token was sent and failed verification.'
+      schema:
+        type: string
+    Allow:
+      description: The methods the path has, comma separated.
+      schema:
+        type: string
+  requestBodies:
+    Decision:
+      required: false
+      description: May be empty. Otherwise one JSON object with only `comment`.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              comment:
+                type: string
+                description: Trimmed; at most 500 code points. Required to reject.
+          example:
+            comment: Go ahead after 18:00
+  responses:
+    RequestResult:
+      description: The request after the action.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Request'
+    BadRequest:
+      description: '`bad_request`: malformed JSON, an unknown field, data after the JSON object, a body that is not one object, a bad Idempotency-Key, or a bad query parameter.'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: '`unauthorized`: no token, another scheme, or a token that failed verification.'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+        WWW-Authenticate:
+          $ref: '#/components/headers/WWWAuthenticate'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: '`forbidden`: the caller''s role does not allow this.'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ForbiddenOrSelfApproval:
+      description: '`forbidden` (not an approver) or `self_approval` (the caller submitted this request).'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: '`not_found`: no such request, or one the caller may not view.'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    MethodNotAllowed:
+      description: '`method_not_allowed`: the path exists but not with this method.'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+        Allow:
+          $ref: '#/components/headers/Allow'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: '`conflict`: the request is not in a status that allows this action.'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    PayloadTooLarge:
+      description: '`payload_too_large`: the body is over 64 KB.'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationFailed:
+      description: '`validation_failed`: `error.fields` maps each bad field to its code.'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: validation_failed
+              message: Some fields are not valid.
+              fields:
+                justification: too_short
+    Internal:
+      description: '`internal`: an unexpected failure. The details are only in the server log, under the X-Request-Id.'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/XRequestId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Status:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, unavailable]
+    Person:
+      type: object
+      required: [sub, name]
+      properties:
+        sub:
+          type: string
+        name:
+          type: string
+    RequestStatus:
+      type: string
+      enum: [submitted, pending_approval, approved, running, succeeded, failed, rejected, cancelled]
+    Request:
+      type: object
+      required: [id, catalogItemId, title, fields, requester, status, jira, rundeck, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        catalogItemId:
+          type: string
+        title:
+          type: string
+        fields:
+          type: object
+          additionalProperties: true
+          description: The normalized field values; `{}` when there are none.
+        requester:
+          $ref: '#/components/schemas/Person'
+        status:
+          $ref: '#/components/schemas/RequestStatus'
+        jira:
+          type: object
+          required: [key, pending]
+          properties:
+            key:
+              type: string
+              description: The Jira issue key, or "" before the ticket exists.
+            pending:
+              type: boolean
+              description: True while the ticket is not created yet or updates are waiting to be sent.
+        rundeck:
+          type: object
+          required: [executionId, status]
+          properties:
+            executionId:
+              type: string
+              description: '"" until the run has started.'
+            status:
+              type: string
+              description: The last Rundeck execution status seen, or "".
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+          description: Omitted until the run starts.
+        finishedAt:
+          type: string
+          format: date-time
+          description: Omitted until the request reaches a final status.
+    RequestList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Request'
+    Event:
+      type: object
+      required: [requestId, seq, at, actor, action, from, to]
+      properties:
+        requestId:
+          type: string
+        requestTitle:
+          type: string
+          description: Only on items of GET /api/audit, and omitted when the request cannot be found.
+        seq:
+          type: integer
+          minimum: 1
+          description: 1..n within one request.
+        at:
+          type: string
+          format: date-time
+        actor:
+          $ref: '#/components/schemas/Person'
+        action:
+          type: string
+          examples: [submitted, sent_for_approval, auto_approved, approved, rejected, cancelled, run_started, succeeded, failed]
+        from:
+          type: string
+          description: The status before the event; "" on the first event.
+        to:
+          type: string
+        comment:
+          type: string
+          description: Omitted when empty.
+        detail:
+          type: string
+          description: Omitted when empty.
+    CatalogField:
+      type: object
+      required: [name, label, type, required]
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+          enum: [enum, text, int]
+        required:
+          type: boolean
+        options:
+          type: array
+          items:
+            type: string
+        min:
+          type: integer
+        max:
+          type: integer
+        minLength:
+          type: integer
+        maxLength:
+          type: integer
+        pattern:
+          type: string
+        unit:
+          type: string
+        help:
+          type: string
+    CatalogItem:
+      type: object
+      required: [id, title, description, fields, approval]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogField'
+        approval:
+          type: object
+          required: [rule]
+          properties:
+            rule:
+              type: string
+              enum: [always, auto_if_equals, auto_if_at_most]
+            field:
+              type: string
+            value:
+              type: string
+            max:
+              type: integer
+    SuggestResult:
+      type: object
+      required: [catalogItemId, fields, confidence, explanation, source]
+      properties:
+        catalogItemId:
+          type: string
+          description: '"" when nothing matched.'
+        fields:
+          type: object
+          additionalProperties: true
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        explanation:
+          type: string
+        source:
+          type: string
+          enum: [claude, offline]
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - bad_request
+                - unauthorized
+                - forbidden
+                - self_approval
+                - not_found
+                - method_not_allowed
+                - conflict
+                - payload_too_large
+                - validation_failed
+                - internal
+            message:
+              type: string
+              description: A fixed, human-readable message for the code.
+            fields:
+              type: object
+              description: Only with validation_failed. Field name to error code.
+              additionalProperties:
+                type: string
+                enum: [required, unknown, not_in_options, not_integer, too_small, too_large, too_short, too_long, pattern, not_text]
