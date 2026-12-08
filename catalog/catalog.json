@@ -1,0 +1,298 @@
+{
+  "items": [
+    {
+      "approval": {
+        "rule": "always"
+      },
+      "description": "Request access to an internal application with a chosen role for a limited number of days.",
+      "fields": [
+        {
+          "aliases": {
+            "billing": "billing-db",
+            "billing database": "billing-db",
+            "dashboards": "grafana",
+            "github": "github-org"
+          },
+          "label": "Application",
+          "name": "application",
+          "options": [
+            "billing-db",
+            "crm",
+            "grafana",
+            "github-org",
+            "vpn"
+          ],
+          "required": true,
+          "type": "enum"
+        },
+        {
+          "aliases": {
+            "edit": "write",
+            "read only": "read",
+            "read-only": "read",
+            "readonly": "read"
+          },
+          "label": "Role",
+          "name": "role",
+          "options": [
+            "read",
+            "write",
+            "admin"
+          ],
+          "required": true,
+          "type": "enum"
+        },
+        {
+          "help": "Why you need this access.",
+          "label": "Justification",
+          "maxLength": 500,
+          "minLength": 10,
+          "name": "justification",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "label": "Duration",
+          "max": 90,
+          "min": 1,
+          "name": "duration_days",
+          "required": true,
+          "type": "int",
+          "unit": "days"
+        }
+      ],
+      "freeTextField": "justification",
+      "id": "access-request",
+      "jira": {
+        "requestTypeId": "11",
+        "transitions": {
+          "cancelled": "Cancel",
+          "failed": "Resolve",
+          "rejected": "Decline",
+          "running": "Start progress",
+          "succeeded": "Resolve"
+        }
+      },
+      "keywords": [
+        "access",
+        "permission",
+        "permissions",
+        "grant",
+        "read access",
+        "write access",
+        "admin access",
+        "account for"
+      ],
+      "rundeck": {
+        "jobId": "00000000-0000-4000-8000-000000000001"
+      },
+      "title": "Access request"
+    },
+    {
+      "approval": {
+        "field": "environment",
+        "rule": "auto_if_equals",
+        "value": "staging"
+      },
+      "description": "Restart one of the platform services in staging or production.",
+      "fields": [
+        {
+          "aliases": {
+            "checkout": "checkout-api",
+            "notification service": "notifications",
+            "search": "search-indexer"
+          },
+          "label": "Service",
+          "name": "service",
+          "options": [
+            "checkout-api",
+            "billing-worker",
+            "search-indexer",
+            "notifications"
+          ],
+          "required": true,
+          "type": "enum"
+        },
+        {
+          "aliases": {
+            "live": "production",
+            "prod": "production",
+            "stage": "staging",
+            "stg": "staging"
+          },
+          "label": "Environment",
+          "name": "environment",
+          "options": [
+            "staging",
+            "production"
+          ],
+          "required": true,
+          "type": "enum"
+        },
+        {
+          "help": "What is wrong with the service.",
+          "label": "Reason",
+          "maxLength": 300,
+          "minLength": 5,
+          "name": "reason",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "freeTextField": "reason",
+      "id": "restart-service",
+      "jira": {
+        "requestTypeId": "12",
+        "transitions": {
+          "cancelled": "Cancel",
+          "failed": "Resolve",
+          "rejected": "Decline",
+          "running": "Start progress",
+          "succeeded": "Resolve"
+        }
+      },
+      "keywords": [
+        "restart",
+        "reboot",
+        "service is down",
+        "not responding",
+        "hanging"
+      ],
+      "rundeck": {
+        "jobId": "00000000-0000-4000-8000-000000000002"
+      },
+      "title": "Restart a service"
+    },
+    {
+      "approval": {
+        "field": "ttl_hours",
+        "max": 24,
+        "rule": "auto_if_at_most"
+      },
+      "description": "Spin up a short-lived development environment that is removed automatically.",
+      "fields": [
+        {
+          "help": "Lowercase letters, digits and dashes; starts with a letter; 3 to 31 characters.",
+          "label": "Name",
+          "name": "name",
+          "pattern": "^[a-z][a-z0-9-]{2,30}$",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "label": "Lifetime",
+          "max": 72,
+          "min": 1,
+          "name": "ttl_hours",
+          "required": true,
+          "type": "int",
+          "unit": "hours"
+        },
+        {
+          "aliases": {
+            "medium": "M",
+            "small": "S"
+          },
+          "label": "Size",
+          "name": "size",
+          "options": [
+            "S",
+            "M"
+          ],
+          "required": true,
+          "type": "enum"
+        }
+      ],
+      "id": "dev-environment",
+      "jira": {
+        "requestTypeId": "13",
+        "transitions": {
+          "cancelled": "Cancel",
+          "failed": "Resolve",
+          "rejected": "Decline",
+          "running": "Start progress",
+          "succeeded": "Resolve"
+        }
+      },
+      "keywords": [
+        "dev environment",
+        "development environment",
+        "sandbox",
+        "test environment",
+        "preview environment",
+        "temporary environment",
+        "spin up"
+      ],
+      "rundeck": {
+        "jobId": "00000000-0000-4000-8000-000000000003"
+      },
+      "title": "Temporary dev environment"
+    },
+    {
+      "approval": {
+        "rule": "always"
+      },
+      "description": "Rotate the secret used by one of the platform services.",
+      "fields": [
+        {
+          "aliases": {
+            "checkout": "checkout-api",
+            "notification service": "notifications",
+            "search": "search-indexer"
+          },
+          "label": "Service",
+          "name": "service",
+          "options": [
+            "checkout-api",
+            "billing-worker",
+            "search-indexer",
+            "notifications"
+          ],
+          "required": true,
+          "type": "enum"
+        },
+        {
+          "aliases": {
+            "live": "production",
+            "prod": "production",
+            "stage": "staging",
+            "stg": "staging"
+          },
+          "label": "Environment",
+          "name": "environment",
+          "options": [
+            "staging",
+            "production"
+          ],
+          "required": true,
+          "type": "enum"
+        }
+      ],
+      "id": "rotate-secret",
+      "jira": {
+        "requestTypeId": "14",
+        "transitions": {
+          "cancelled": "Cancel",
+          "failed": "Resolve",
+          "rejected": "Decline",
+          "running": "Start progress",
+          "succeeded": "Resolve"
+        }
+      },
+      "keywords": [
+        "rotate",
+        "rotation",
+        "secret",
+        "credential",
+        "credentials",
+        "api key",
+        "password",
+        "leaked"
+      ],
+      "rundeck": {
+        "jobId": "00000000-0000-4000-8000-000000000004"
+      },
+      "title": "Rotate a service secret"
+    }
+  ]
+}

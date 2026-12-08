@@ -1,0 +1,139 @@
+{
+  "cases": [
+    {
+      "name": "valid access request",
+      "item": "access-request",
+      "fields": {"application": "billing-db", "role": "read", "justification": "Need it for the quarterly audit", "duration_days": 30},
+      "errors": {}
+    },
+    {
+      "name": "cyrillic justification of 15 code points is valid",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "write", "justification": "Нужен ми достъп", "duration_days": 7},
+      "errors": {}
+    },
+    {
+      "name": "nine emoji justification is too short",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "write", "justification": "👍👍👍👍👍👍👍👍👍", "duration_days": 7},
+      "errors": {"justification": "too_short"}
+    },
+    {
+      "name": "family emoji of 5 code points is a valid reason",
+      "item": "restart-service",
+      "fields": {"service": "checkout-api", "environment": "staging", "reason": "👨‍👩‍👧"},
+      "errors": {}
+    },
+    {
+      "name": "five spaces as justification is required",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "     ", "duration_days": 7},
+      "errors": {"justification": "required"}
+    },
+    {
+      "name": "padded short justification is too short",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "  short  ", "duration_days": 7},
+      "errors": {"justification": "too_short"}
+    },
+    {
+      "name": "501 cyrillic letters is too long",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "duration_days": 7},
+      "repeat": {"field": "justification", "char": "я", "count": 501},
+      "errors": {"justification": "too_long"}
+    },
+    {
+      "name": "500 cyrillic letters is valid",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "duration_days": 7},
+      "repeat": {"field": "justification", "char": "я", "count": 500},
+      "errors": {}
+    },
+    {
+      "name": "duration as string is not_integer",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": "30"},
+      "errors": {"duration_days": "not_integer"}
+    },
+    {
+      "name": "duration with a fraction is not_integer",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": 2.5},
+      "errors": {"duration_days": "not_integer"}
+    },
+    {
+      "name": "duration 30.0 is a whole number and valid",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": 30.0},
+      "errors": {}
+    },
+    {
+      "name": "duration true is not_integer",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": true},
+      "errors": {"duration_days": "not_integer"}
+    },
+    {
+      "name": "duration 0 is too_small",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": 0},
+      "errors": {"duration_days": "too_small"}
+    },
+    {
+      "name": "duration 91 is too_large",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": 91},
+      "errors": {"duration_days": "too_large"}
+    },
+    {
+      "name": "extra key is unknown",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": 30, "extra": 1},
+      "errors": {"extra": "unknown"}
+    },
+    {
+      "name": "application jira is not in options",
+      "item": "access-request",
+      "fields": {"application": "jira", "role": "read", "justification": "Need it for the audit", "duration_days": 30},
+      "errors": {"application": "not_in_options"}
+    },
+    {
+      "name": "alias prod is not an option until Normalize",
+      "item": "restart-service",
+      "fields": {"service": "checkout-api", "environment": "prod", "reason": "Service is stuck"},
+      "errors": {"environment": "not_in_options"}
+    },
+    {
+      "name": "numeric reason is not_text",
+      "item": "restart-service",
+      "fields": {"service": "checkout-api", "environment": "staging", "reason": 12345},
+      "errors": {"reason": "not_text"}
+    },
+    {
+      "name": "dev name with capital and underscore fails the pattern",
+      "item": "dev-environment",
+      "fields": {"name": "Feature_X", "ttl_hours": 4, "size": "S"},
+      "errors": {"name": "pattern"}
+    },
+    {
+      "name": "dev name feature-x is valid",
+      "item": "dev-environment",
+      "fields": {"name": "feature-x", "ttl_hours": 4, "size": "S"},
+      "errors": {}
+    },
+    {
+      "name": "empty rotate-secret misses both fields",
+      "item": "rotate-secret",
+      "fields": {},
+      "errors": {"service": "required", "environment": "required"}
+    },
+    {
+      "name": "empty rotate-secret passes a partial check",
+      "item": "rotate-secret",
+      "fields": {},
+      "partial": true,
+      "errors": {}
+    }
+  ]
+}
