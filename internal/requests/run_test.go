@@ -557,6 +557,41 @@ func TestRundeckStatusErrorContinues(t *testing.T) {
 	}
 }
 
+func TestPollOnceCountsLocalJiraSyncFailure(t *testing.T) {
+	var fm *failModify
+	svc, store, tickets, _, clock := newTestServiceWith(t, func(m *memstore.Store) requests.Store {
+		fm = &failModify{Store: m}
+		return fm
+	})
+	ctx := context.Background()
+	r1 := submit(t, svc, alice, "restart-service", prodRestart())
+	r2 := submit(t, svc, alice, "restart-service", prodRestart())
+	tickets.setFailComment(2) // each Reject's first comment fails: both wait in backoff
+	for _, r := range []requests.Request{r1, r2} {
+		if _, err := svc.Reject(ctx, bob, r.ID, "No"); err != nil {
+			t.Fatalf("Reject %s: %v", r.ID, err)
+		}
+	}
+	for _, r := range []requests.Request{r1, r2} {
+		if got := load(t, store, r.ID); got.JiraKey == "" || len(got.JiraOutbox) != 2 || got.JiraAttempts != 1 {
+			t.Fatalf("%s before poll: key %q outbox %v attempts %d", r.ID, got.JiraKey, got.JiraOutbox, got.JiraAttempts)
+		}
+	}
+
+	fm.failFor(r1.ID) // r1's comment is sent, then removing it from the queue fails
+	clock.Advance(31 * time.Second)
+	st := poll(t, svc)
+	if st.Errors != 1 || st.JiraSynced != 1 {
+		t.Fatalf("stats = %+v, want Errors 1 and JiraSynced 1", st)
+	}
+	if got := load(t, store, r1.ID); len(got.JiraOutbox) != 2 {
+		t.Fatalf("r1 outbox = %v, want both ops still queued", got.JiraOutbox)
+	}
+	if got := load(t, store, r2.ID); len(got.JiraOutbox) != 0 || got.JiraAttempts != 0 || !got.JiraNextAttempt.IsZero() {
+		t.Fatalf("r2: outbox %v attempts %d next %v, want fully synced", got.JiraOutbox, got.JiraAttempts, got.JiraNextAttempt)
+	}
+}
+
 // listSignal tells the test each time the service has listed the requests
 // waiting for Jira, so concurrent passes can be lined up without sleeping.
 type listSignal struct {

@@ -235,6 +235,31 @@ func (f *fakeRunner) setFailRun(err error) {
 	f.failRun = err
 }
 
+// failModify is a store whose Modify fails with errFake for the request id
+// set with failFor, as a lost database connection would. Other ids and every
+// other method go to the memstore.
+type failModify struct {
+	*memstore.Store
+	mu sync.Mutex
+	id string
+}
+
+func (f *failModify) Modify(ctx context.Context, id string, mutate func(*requests.Request)) (requests.Request, error) {
+	f.mu.Lock()
+	fail := f.id != "" && f.id == id
+	f.mu.Unlock()
+	if fail {
+		return requests.Request{}, errFake
+	}
+	return f.Store.Modify(ctx, id, mutate)
+}
+
+func (f *failModify) failFor(id string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.id = id
+}
+
 var (
 	alice = auth.Principal{Subject: "u-alice", Name: "Alice Petrova", Email: "alice@northwind.example"}
 	bob   = auth.Principal{Subject: "u-bob", Name: "Bob Ivanov", Email: "bob@northwind.example", Groups: []string{auth.GroupApprovers}}

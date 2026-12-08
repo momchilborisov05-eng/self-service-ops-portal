@@ -372,7 +372,7 @@ func (s *Service) applyChange(ctx context.Context, r Request, c statusChange) (R
 	if err != nil {
 		return r, err
 	}
-	s.syncJira(ctx, r.ID)
+	s.syncJira(ctx, r.ID) // failures are logged inside; they never fail the change
 	if fresh, err := s.store.Get(ctx, r.ID); err == nil {
 		r = fresh
 	}
@@ -395,25 +395,34 @@ func (s *Service) recordChange(ctx context.Context, r Request, c statusChange) (
 	if err != nil {
 		return Request{}, err
 	}
-	if err := s.appendEvent(ctx, r.ID, at, from, c); err != nil {
+	if err := s.appendEvent(ctx, r, at, from, c); err != nil {
 		return r, err
 	}
 	return r, nil
 }
 
-// appendEvent records the event of a status change that is already stored.
-// A failure is logged at Error level: the status moved and nothing else
+// appendEvent records the event of a status change that is already stored on
+// r. A failure is logged at Error level: the status moved and nothing else
 // records it.
-func (s *Service) appendEvent(ctx context.Context, id string, at time.Time, from Status, c statusChange) error {
+func (s *Service) appendEvent(ctx context.Context, r Request, at time.Time, from Status, c statusChange) error {
 	_, err := s.store.AppendEvent(ctx, Event{
-		RequestID: id, At: at, ActorSub: c.by.sub, ActorName: c.by.name,
+		RequestID: r.ID, At: at, ActorSub: c.by.sub, ActorName: c.by.name,
 		Action: c.action, From: from, To: c.to, Comment: c.comment, Detail: c.detail,
 	})
 	if err != nil {
-		s.log.Error("status changed but its event was not recorded",
-			"request", id, "from", from, "to", c.to, "action", c.action, "err", err)
+		requestLog(s.log, r).Error("status changed but its event was not recorded",
+			"from", from, "to", c.to, "action", c.action, "err", err)
 	}
 	return err
+}
+
+// requestLog is log with the request id and, when the request has one, its
+// Jira key.
+func requestLog(log *slog.Logger, r Request) *slog.Logger {
+	if r.JiraKey == "" {
+		return log.With("request", r.ID)
+	}
+	return log.With("request", r.ID, "jira", r.JiraKey)
 }
 
 // statusOps is the comment for a status change and, when the item maps the
@@ -436,7 +445,7 @@ func (s *Service) statusOps(itemID string, from, to Status, byName, comment stri
 // the request stays approved and the poller starts it later.
 func (s *Service) afterApproval(ctx context.Context, r Request) Request {
 	if _, err := s.startRun(ctx, r.ID); err != nil {
-		s.log.Error("start run", "request", r.ID, "err", err)
+		requestLog(s.log, r).Error("start run", "err", err)
 	}
 	if fresh, err := s.store.Get(ctx, r.ID); err == nil {
 		r = fresh
@@ -475,19 +484,23 @@ func JiraBackoff(attempts int) time.Duration {
 
 // syncJira creates the Jira ticket if there is none yet, then sends the
 // queued ops oldest first, removing each one once Jira accepted it. It
-// reports whether the request is fully synced afterwards.
+// reports whether the request is fully synced afterwards, and an error only
+// for a local failure: a store read or write, or an unknown catalog item. The
+// sync stops at the first local failure, so there is at most one; it is
+// logged here too.
 //
-// A comment or transition that fails permanently is logged and dropped, and
-// the sync goes on. Any other failure, ticket creation included, stops the
-// sync and schedules a retry after JiraBackoff; the ops stay queued in order.
-// A full sync clears the retry state. Before JiraNextAttempt it does nothing,
-// so a status change does not wait on a Jira that is known to be down.
+// A failing Jira call is not an error. A comment or transition that fails
+// permanently is logged and dropped, and the sync goes on. Any other Jira
+// failure, ticket creation included, stops the sync and schedules a retry
+// after JiraBackoff; the ops stay queued in order. A full sync clears the
+// retry state. Before JiraNextAttempt it does nothing, so a status change does
+// not wait on a Jira that is known to be down.
 //
 // One sync per request runs at a time in this process; a second one waits
 // and then sees what the first one sent. It runs on its own ExternalTimeout,
 // detached from the caller's cancellation so a client that hangs up does not
 // abort it half way.
-func (s *Service) syncJira(ctx context.Context, id string) bool {
+func (s *Service) syncJira(ctx context.Context, id string) (bool, error) {
 	mu := s.jiraLock(id)
 	mu.Lock()
 	defer mu.Unlock()
@@ -499,25 +512,25 @@ func (s *Service) syncJira(ctx context.Context, id string) bool {
 	r, err := s.store.Get(ctx, id)
 	if err != nil {
 		log.Error("jira sync: load request", "err", err)
-		return false
+		return false, fmt.Errorf("requests: jira sync: load request: %w", err)
 	}
 	if r.JiraKey != "" && len(r.JiraOutbox) == 0 {
-		return true
+		return true, nil
 	}
 	if s.now().Before(r.JiraNextAttempt) {
-		return false
+		return false, nil
 	}
+	log = requestLog(s.log, r)
 	item, ok := s.catalog.Item(r.CatalogItemID)
 	if !ok {
 		log.Error("jira sync: catalog item not found", "item", r.CatalogItemID)
-		return false
+		return false, fmt.Errorf("requests: jira sync: catalog item %q not found", r.CatalogItemID)
 	}
 	if r.JiraKey == "" {
 		key, err := s.tickets.CreateTicket(ctx, item.Jira.RequestTypeID, r.Title, ticketDescription(item, r))
 		if err != nil {
 			log.Warn("jira sync: create ticket", "err", err)
-			s.jiraRetryLater(ctx, log, id)
-			return false
+			return false, s.jiraRetryLater(ctx, log, id)
 		}
 		r, err = s.store.Modify(ctx, id, func(x *Request) {
 			if x.JiraKey == "" {
@@ -526,20 +539,19 @@ func (s *Service) syncJira(ctx context.Context, id string) bool {
 		})
 		if err != nil {
 			log.Error("jira sync: save ticket key", "jira", key, "err", err)
-			return false
+			return false, fmt.Errorf("requests: jira sync: save ticket key %s: %w", key, err)
 		}
 		if r.JiraKey != key {
 			log.Warn("jira sync: request already had a ticket, created a duplicate", "jira", r.JiraKey, "duplicate", key)
 		}
 	}
-	log = log.With("jira", r.JiraKey)
+	log = requestLog(s.log, r)
 	for len(r.JiraOutbox) > 0 {
 		op := r.JiraOutbox[0]
 		if err := s.sendOp(ctx, item, r.JiraKey, op); err != nil {
 			if !(op.Kind == JiraOpComment || op.Kind == JiraOpTransition) || !isPermanent(err) {
 				log.Warn("jira sync: send op", "kind", op.Kind, "err", err)
-				s.jiraRetryLater(ctx, log, id)
-				return false
+				return false, s.jiraRetryLater(ctx, log, id)
 			}
 			log.Warn("jira sync: op rejected for good, dropped", "kind", op.Kind, "err", err)
 		}
@@ -550,7 +562,7 @@ func (s *Service) syncJira(ctx context.Context, id string) bool {
 		})
 		if err != nil {
 			log.Error("jira sync: dequeue op", "err", err)
-			return false
+			return false, fmt.Errorf("requests: jira sync: dequeue %s op: %w", op.Kind, err)
 		}
 	}
 	if r.JiraAttempts != 0 || !r.JiraNextAttempt.IsZero() {
@@ -558,14 +570,16 @@ func (s *Service) syncJira(ctx context.Context, id string) bool {
 			x.JiraAttempts, x.JiraNextAttempt = 0, time.Time{}
 		}); err != nil {
 			log.Error("jira sync: clear retry state", "err", err)
+			return false, fmt.Errorf("requests: jira sync: clear retry state: %w", err)
 		}
 	}
-	return true
+	return true, nil
 }
 
 // jiraRetryLater counts a failed sync and schedules the next attempt. It
-// writes even when the sync's own deadline has passed.
-func (s *Service) jiraRetryLater(ctx context.Context, log *slog.Logger, id string) {
+// writes even when the sync's own deadline has passed. It returns only the
+// error of that write.
+func (s *Service) jiraRetryLater(ctx context.Context, log *slog.Logger, id string) error {
 	now := s.now()
 	r, err := s.store.Modify(context.WithoutCancel(ctx), id, func(x *Request) {
 		x.JiraAttempts++
@@ -573,9 +587,10 @@ func (s *Service) jiraRetryLater(ctx context.Context, log *slog.Logger, id strin
 	})
 	if err != nil {
 		log.Error("jira sync: schedule retry", "err", err)
-		return
+		return fmt.Errorf("requests: jira sync: schedule retry: %w", err)
 	}
 	log.Info("jira sync: retry scheduled", "attempts", r.JiraAttempts, "next", r.JiraNextAttempt)
+	return nil
 }
 
 // sendOp sends one outbox op. A transition for a status the item does not

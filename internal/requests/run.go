@@ -76,9 +76,9 @@ func (s *Service) startRun(ctx context.Context, id string) (runOutcome, error) {
 	if err != nil {
 		return runNotStarted, err
 	}
-	defer s.syncJira(ctx, id)
-	log := s.log.With("request", id)
-	eventErr := s.appendEvent(ctx, id, at, StatusApproved, started) // logged inside
+	defer s.syncJira(ctx, id) // failures are logged inside; they never fail the run
+	log := requestLog(s.log, r)
+	eventErr := s.appendEvent(ctx, r, at, StatusApproved, started) // logged inside
 
 	options := catalog.ToOptions(r.Fields)
 	options["request_id"] = r.ID
@@ -117,8 +117,10 @@ func (s *Service) startRun(ctx context.Context, id string) (runOutcome, error) {
 //   - JiraSynced: requests the Jira retry step (step 4) left fully synced:
 //     a ticket exists and nothing is queued.
 //   - Errors: per-request failures that were logged and skipped: a store
-//     write, a Rundeck status call, an unknown catalog item. Jira failures are
-//     not counted; they are retried with a backoff.
+//     write, a Rundeck status call, an unknown catalog item. In step 4 a
+//     request whose sync hit such a local failure counts once and is not in
+//     JiraSynced. A failing Jira call is not counted; it is retried with a
+//     backoff.
 type PollStats struct {
 	Started, Finished, Failed, JiraSynced, Errors int
 }
@@ -147,7 +149,7 @@ func (s *Service) PollOnce(ctx context.Context) (PollStats, error) {
 			continue
 		}
 		if _, err := s.decide(ctx, r); err != nil && !errors.Is(err, ErrConflict) {
-			s.log.Error("poll: decide stale submitted request", "request", r.ID, "err", err)
+			requestLog(s.log, r).Error("poll: decide stale submitted request", "err", err)
 			st.Errors++
 		}
 	}
@@ -165,7 +167,7 @@ func (s *Service) PollOnce(ctx context.Context) (PollStats, error) {
 			st.Failed++
 		}
 		if err != nil {
-			s.log.Error("poll: start run", "request", r.ID, "err", err)
+			requestLog(s.log, r).Error("poll: start run", "err", err)
 			st.Errors++
 		}
 	}
@@ -183,7 +185,11 @@ func (s *Service) PollOnce(ctx context.Context) (PollStats, error) {
 		return st, fmt.Errorf("requests: poll: list jira pending: %w", err)
 	}
 	for _, r := range pending {
-		if s.syncJira(ctx, r.ID) {
+		synced, err := s.syncJira(ctx, r.ID) // a local failure is logged inside
+		switch {
+		case err != nil:
+			st.Errors++
+		case synced:
 			st.JiraSynced++
 		}
 	}
@@ -205,7 +211,7 @@ func (s *Service) pollRun(ctx context.Context, r Request, st *PollStats) {
 	cancel()
 	switch {
 	case err != nil:
-		s.log.Error("poll: rundeck execution status", "request", r.ID, "execution", r.RundeckExecID, "err", err)
+		requestLog(s.log, r).Error("poll: rundeck execution status", "execution", r.RundeckExecID, "err", err)
 		st.Errors++
 		if overdue {
 			s.endRun(ctx, r, StatusFailed, detailRunTimeout, "", st)
@@ -236,7 +242,7 @@ func (s *Service) endRun(ctx context.Context, r Request, to Status, detail, rund
 		return
 	}
 	if err != nil {
-		s.log.Error("poll: end run", "request", r.ID, "to", to, "err", err)
+		requestLog(s.log, r).Error("poll: end run", "to", to, "err", err)
 		st.Errors++
 	}
 	if got.Status != to {
