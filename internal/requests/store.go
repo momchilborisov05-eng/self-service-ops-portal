@@ -9,8 +9,10 @@ import (
 //
 // Every returned value is a copy: changing it never changes stored state.
 type Store interface {
-	// Create stores r with a new ID, Version 1 and CreatedAt/UpdatedAt set to
-	// now. idemKey is scoped to r.RequesterSub and remembered for
+	// Create stores r with Version 1 and CreatedAt/UpdatedAt set to now. A
+	// non-empty r.ID is kept as is; an empty one gets a generated ID. A
+	// supplied ID that already exists fails with ErrConflict and stores
+	// nothing (an idempotent replay is answered before that check). idemKey is scoped to r.RequesterSub and remembered for
 	// IdempotencyTTL; a replay returns the first request unchanged with
 	// created false. An empty idemKey means no idempotency.
 	Create(ctx context.Context, r Request, idemKey string) (Request, bool, error)

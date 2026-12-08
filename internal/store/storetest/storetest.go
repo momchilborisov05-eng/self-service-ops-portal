@@ -25,6 +25,8 @@ func Run(t *testing.T, newStore func(t *testing.T, now func() time.Time) request
 		fn   func(t *testing.T, s requests.Store, clk *testclock.Clock)
 	}{
 		{"CreateAndGet", createAndGet},
+		{"CreateKeepsSuppliedID", createKeepsSuppliedID},
+		{"CreateDuplicateIDConflict", createDuplicateIDConflict},
 		{"GetMissing", getMissing},
 		{"IdempotentCreateReturnsFirst", idempotentCreateReturnsFirst},
 		{"IdempotencyScopedPerUser", idempotencyScopedPerUser},
@@ -106,6 +108,47 @@ func createAndGet(t *testing.T, s requests.Store, clk *testclock.Clock) {
 	}
 	if !reflect.DeepEqual(got, created) {
 		t.Fatalf("round trip mismatch:\n got %+v\nwant %+v", got, created)
+	}
+}
+
+func createKeepsSuppliedID(t *testing.T, s requests.Store, clk *testclock.Clock) {
+	ctx := context.Background()
+	in := newReq("u-alice")
+	in.ID = "r1"
+	created, ok, err := s.Create(ctx, in, "")
+	if err != nil || !ok {
+		t.Fatalf("Create: created %v, err %v", ok, err)
+	}
+	if created.ID != "r1" {
+		t.Fatalf("returned ID = %q, want r1", created.ID)
+	}
+	got, err := s.Get(ctx, "r1")
+	if err != nil || !reflect.DeepEqual(got, created) {
+		t.Fatalf("Get(r1) = %+v, err %v; want %+v", got, err, created)
+	}
+}
+
+func createDuplicateIDConflict(t *testing.T, s requests.Store, clk *testclock.Clock) {
+	ctx := context.Background()
+	in := newReq("u-alice")
+	in.ID = "r1"
+	first, _, err := s.Create(ctx, in, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dup := newReq("u-bob")
+	dup.ID = "r1"
+	dup.Title = "other"
+	if _, created, err := s.Create(ctx, dup, ""); !errors.Is(err, requests.ErrConflict) || created {
+		t.Fatalf("duplicate ID: created %v, err %v; want ErrConflict", created, err)
+	}
+	got, _ := s.Get(ctx, "r1")
+	if !reflect.DeepEqual(got, first) {
+		t.Fatalf("first request changed:\n got %+v\nwant %+v", got, first)
+	}
+	all, _ := s.ListAll(ctx)
+	if len(all) != 1 {
+		t.Fatalf("ListAll = %d requests, want 1", len(all))
 	}
 }
 

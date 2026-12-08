@@ -67,7 +67,11 @@ func (s *Store) Create(_ context.Context, r requests.Request, idemKey string) (r
 		}
 	}
 	r = clone(r)
-	r.ID = newID()
+	if r.ID == "" {
+		r.ID = newID()
+	} else if _, exists := s.requests[r.ID]; exists {
+		return requests.Request{}, false, requests.ErrConflict
+	}
 	r.Version = 1
 	r.CreatedAt, r.UpdatedAt = now, now
 	r.IdempotencyKey = idemKey
