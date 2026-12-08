@@ -1,0 +1,30 @@
+{"text":"Hi, could I get read access to grafana for 14 days? I'm covering for Dimitar while he's out.","item":"access-request","fields":{"application":"grafana","role":"read","duration_days":14}}
+{"text":"Please restart checkout-api in staging, the pods look stuck","item":"restart-service","fields":{"service":"checkout-api","environment":"staging"}}
+{"text":"Can I get a dev environment called payments-refactor for 48 hours? Medium size please.","item":"dev-environment","fields":{"name":"payments-refactor","ttl_hours":48,"size":"M"}}
+{"text":"We need to rotate the checkout-api secret in production","item":"rotate-secret","fields":{"service":"checkout-api","environment":"production"}}
+{"text":"What's for lunch on Friday?","item":"","fields":{}}
+{"text":"Need write access to the CRM for 30 days, onboarding new sales ops project","item":"access-request","fields":{"application":"crm","role":"write","duration_days":30}}
+{"text":"billing-worker is hanging in production again, can someone reboot it","item":"restart-service","fields":{"service":"billing-worker","environment":"production"}}
+{"text":"Need a sandbox for the weekend, name it demo-fri, 8h, S","item":"dev-environment","fields":{"name":"demo-fri","ttl_hours":8,"size":"S"}}
+{"text":"Someone pasted the billing-worker password in Slack, stg. Please rotate it","item":"rotate-secret","fields":{"service":"billing-worker","environment":"staging"}}
+{"text":"please give me vpn access, 60 days","item":"access-request","fields":{"application":"vpn","duration_days":60}}
+{"text":"notifications service not responding on live since the deploy this morning","item":"restart-service","fields":{"service":"notifications","environment":"production"}}
+{"text":"spin up a test environment named qa-regression, 72 hrs, M","item":"dev-environment","fields":{"name":"qa-regression","ttl_hours":72,"size":"M"}}
+{"text":"api key for notifications leaked in a public gist, live env","item":"rotate-secret","fields":{"service":"notifications","environment":"production"}}
+{"text":"Can you grant admin on github for 7 days so I can fix the branch protection settings?","item":"access-request","fields":{"application":"github-org","role":"admin","duration_days":7}}
+{"text":"restart search please","item":"restart-service","fields":{"service":"search-indexer"}}
+{"text":"temporary environment for a bug repro, 3 hours","item":"dev-environment","fields":{"ttl_hours":3}}
+{"text":"credentials rotation for search please","item":"rotate-secret","fields":{"service":"search-indexer"}}
+{"text":"I'd like to be able to view the billing database for the next two weeks, finance asked me to pull numbers","item":"access-request","fields":{"application":"billing-db","duration_days":14}}
+{"text":"checkout-api in prod keeps timing out, can someone kick it","item":"restart-service","fields":{"service":"checkout-api","environment":"production"}}
+{"text":"I need a throwaway copy of the app to try the new onboarding flow, say a day. Call it onboarding-trial.","item":"dev-environment","fields":{"name":"onboarding-trial","ttl_hours":24}}
+{"text":"A contractor who left last month still knows the token that billing-worker uses in prod. Can we change it?","item":"rotate-secret","fields":{"service":"billing-worker","environment":"production"}}
+{"text":"My manager said I should be added to the Grafana dashboards group, I only need to look, not change anything. Three weeks is enough.","item":"access-request","fields":{"application":"grafana","role":"read","duration_days":21}}
+{"text":"The stg indexer container exited overnight and search-indexer won't come back up. Could ops bounce it?","item":"restart-service","fields":{"service":"search-indexer","environment":"staging"}}
+{"text":"Could you set me up an isolated environment for load testing? Small is fine, 6 hours should do it","item":"dev-environment","fields":{"ttl_hours":6,"size":"S"}}
+{"text":"checkout in staging is using a key that's been in our repo history for a year, time to swap it out","item":"rotate-secret","fields":{"service":"checkout-api","environment":"staging"}}
+{"text":"acess to crm pls, read only, 10 days","item":"access-request","fields":{"application":"crm","role":"read","duration_days":10}}
+{"text":"billing-worker has gone quiet in production, jobs aren't being picked up","item":"restart-service","fields":{"service":"billing-worker","environment":"production"}}
+{"text":"spin up dev environment named hotfix-cart for 2 days","item":"dev-environment","fields":{"name":"hotfix-cart","ttl_hours":48}}
+{"text":"Secret rotation for notification service, production, ASAP","item":"rotate-secret","fields":{"service":"notifications","environment":"production"}}
+{"text":"Does anyone know when the next all-hands is?","item":"","fields":{}}
