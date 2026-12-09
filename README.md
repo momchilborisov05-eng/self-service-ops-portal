@@ -18,6 +18,16 @@ Ops teams answer the same few requests all day: "give me read access to the CRM"
 - A suggestion box: type what you need in plain words and the form is pre-filled. It uses Claude when an API key is set and an offline matcher otherwise.
 - A poller that starts approved requests, follows the Rundeck run, retries Jira updates and fails requests that would otherwise be stuck.
 
+## Screenshots
+
+![Catalog page in the light theme, with an offline suggestion for a service restart](examples/screenshots/catalog-1280-light.png)
+
+![Request detail page in the dark theme: a succeeded restart with its Jira key, Rundeck execution and timeline](examples/screenshots/request-detail-1280-dark.png)
+
+![Approvals page in the light theme, signed in as the approver, with three requests waiting](examples/screenshots/approvals-1280-light.png)
+
+All 20 files (5 pages, 1280 and 390 px wide, light and dark) are in [examples/screenshots](examples/screenshots). `npm run screenshots` in `web/` takes them again from the running dev stack.
+
 ## Requirement map
 
 | Requirement | Where it lives |
