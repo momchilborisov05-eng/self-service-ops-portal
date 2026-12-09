@@ -134,6 +134,253 @@
       "fields": {},
       "partial": true,
       "errors": {}
+    },
+    {
+      "name": "duration 2^53 is whole and too_large",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": 9007199254740992},
+      "errors": {"duration_days": "too_large"}
+    },
+    {
+      "name": "duration 2^54 is not_integer",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": 18014398509481984},
+      "errors": {"duration_days": "not_integer"}
+    },
+    {
+      "name": "duration 1e300 is not_integer",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": 1e300},
+      "errors": {"duration_days": "not_integer"}
+    },
+    {
+      "name": "duration minus 2^53 is too_small",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": -9007199254740992},
+      "errors": {"duration_days": "too_small"}
+    },
+    {
+      "name": "duration 1 is valid",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": 1},
+      "errors": {}
+    },
+    {
+      "name": "duration 90 is valid",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": 90},
+      "errors": {}
+    },
+    {
+      "name": "null duration is required",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": null},
+      "errors": {"duration_days": "required"}
+    },
+    {
+      "name": "empty string duration is not_integer",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": ""},
+      "errors": {"duration_days": "not_integer"}
+    },
+    {
+      "name": "blank string duration is not_integer",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": "   "},
+      "errors": {"duration_days": "not_integer"}
+    },
+    {
+      "name": "duration as array is not_integer",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": [30]},
+      "errors": {"duration_days": "not_integer"}
+    },
+    {
+      "name": "null justification is required",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": null, "duration_days": 30},
+      "errors": {"justification": "required"}
+    },
+    {
+      "name": "justification as object is not_text",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": {"text": "long enough text"}, "duration_days": 30},
+      "errors": {"justification": "not_text"}
+    },
+    {
+      "name": "boolean reason is not_text",
+      "item": "restart-service",
+      "fields": {"service": "checkout-api", "environment": "staging", "reason": true},
+      "errors": {"reason": "not_text"}
+    },
+    {
+      "name": "justification of exactly 10 characters is valid",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "ten chars!", "duration_days": 30},
+      "errors": {}
+    },
+    {
+      "name": "numeric application is not in options",
+      "item": "access-request",
+      "fields": {"application": 5, "role": "read", "justification": "Need it for the audit", "duration_days": 30},
+      "errors": {"application": "not_in_options"}
+    },
+    {
+      "name": "null application is required",
+      "item": "access-request",
+      "fields": {"application": null, "role": "read", "justification": "Need it for the audit", "duration_days": 30},
+      "errors": {"application": "required"}
+    },
+    {
+      "name": "upper-case option is not an option until Normalize",
+      "item": "access-request",
+      "fields": {"application": "CRM", "role": "read", "justification": "Need it for the audit", "duration_days": 30},
+      "errors": {"application": "not_in_options"}
+    },
+    {
+      "name": "empty role is required",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "", "justification": "Need it for the audit", "duration_days": 30},
+      "errors": {"role": "required"}
+    },
+    {
+      "name": "blank role is required",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "  ", "justification": "Need it for the audit", "duration_days": 30},
+      "errors": {"role": "required"}
+    },
+    {
+      "name": "padded role is not in options",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": " read ", "justification": "Need it for the audit", "duration_days": 30},
+      "errors": {"role": "not_in_options"}
+    },
+    {
+      "name": "padded dev name is valid after trimming",
+      "item": "dev-environment",
+      "fields": {"name": "  feature-x  ", "ttl_hours": 8, "size": "S"},
+      "errors": {}
+    },
+    {
+      "name": "two letter dev name fails the pattern",
+      "item": "dev-environment",
+      "fields": {"name": "ab", "ttl_hours": 8, "size": "S"},
+      "errors": {"name": "pattern"}
+    },
+    {
+      "name": "dev name of 31 letters is valid",
+      "item": "dev-environment",
+      "fields": {"ttl_hours": 8, "size": "S"},
+      "repeat": {"field": "name", "char": "a", "count": 31},
+      "errors": {}
+    },
+    {
+      "name": "dev name of 32 letters fails the pattern",
+      "item": "dev-environment",
+      "fields": {"ttl_hours": 8, "size": "S"},
+      "repeat": {"field": "name", "char": "a", "count": 32},
+      "errors": {"name": "pattern"}
+    },
+    {
+      "name": "tabs and line breaks around a short justification are trimmed",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "\t\nninechars\r\n", "duration_days": 30},
+      "errors": {"justification": "too_short"}
+    },
+    {
+      "name": "unicode spaces around a short justification are trimmed",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": " 　 ninechars   ", "duration_days": 30},
+      "errors": {"justification": "too_short"}
+    },
+    {
+      "name": "leading next-line character is trimmed before counting",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "\u0085ninechars", "duration_days": 30},
+      "errors": {"justification": "too_short"}
+    },
+    {
+      "name": "two next-line characters as justification is required",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "\u0085\u0085", "duration_days": 30},
+      "errors": {"justification": "required"}
+    },
+    {
+      "name": "trailing byte order mark is not trimmed",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "ninechars﻿", "duration_days": 30},
+      "errors": {}
+    },
+    {
+      "name": "single byte order mark as reason is too short",
+      "item": "restart-service",
+      "fields": {"service": "checkout-api", "environment": "staging", "reason": "﻿"},
+      "errors": {"reason": "too_short"}
+    },
+    {
+      "name": "mongolian vowel separator is not trimmed",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "ninechars᠎", "duration_days": 30},
+      "errors": {}
+    },
+    {
+      "name": "five zero-width spaces count as 5 code points",
+      "item": "restart-service",
+      "fields": {"service": "checkout-api", "environment": "staging", "reason": "​​​​​"},
+      "errors": {}
+    },
+    {
+      "name": "five decomposed accented letters count as 10 code points",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "ééééé", "duration_days": 30},
+      "errors": {}
+    },
+    {
+      "name": "five lone surrogates count as 5 code points",
+      "item": "restart-service",
+      "fields": {"service": "checkout-api", "environment": "staging", "reason": "\ud83d\ud83d\ud83d\ud83d\ud83d"},
+      "errors": {}
+    },
+    {
+      "name": "500 emoji is valid",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "duration_days": 7},
+      "repeat": {"field": "justification", "char": "😀", "count": 500},
+      "errors": {}
+    },
+    {
+      "name": "501 emoji is too long",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "duration_days": 7},
+      "repeat": {"field": "justification", "char": "😀", "count": 501},
+      "errors": {"justification": "too_long"}
+    },
+    {
+      "name": "extra key toString is unknown",
+      "item": "access-request",
+      "fields": {"application": "crm", "role": "read", "justification": "Need it for the audit", "duration_days": 30, "toString": 1},
+      "errors": {"toString": "unknown"}
+    },
+    {
+      "name": "partial check still reports too_large",
+      "item": "access-request",
+      "fields": {"duration_days": 91},
+      "partial": true,
+      "errors": {"duration_days": "too_large"}
+    },
+    {
+      "name": "partial check still reports an unknown key",
+      "item": "access-request",
+      "fields": {"extra": 1},
+      "partial": true,
+      "errors": {"extra": "unknown"}
+    },
+    {
+      "name": "empty justification passes a partial check",
+      "item": "access-request",
+      "fields": {"justification": ""},
+      "partial": true,
+      "errors": {}
     }
   ]
 }

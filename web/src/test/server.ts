@@ -6,7 +6,7 @@ import type {
   ApiErrorCode,
   FieldErrorCode,
 } from "../api/types";
-import { demoUsers, idpUsers, tokenFor } from "./fixtures";
+import { catalog, demoUsers, idpUsers, tokenFor } from "./fixtures";
 
 /** An error answer in the API's own shape. */
 export function apiError(
@@ -34,11 +34,12 @@ export function unauthorized(): Response {
 }
 
 /**
- * The default handlers: the dev token issuer behind the /idp proxy. A test
- * adds the API routes it needs with server.use(); any other request fails
- * the test.
+ * The default handlers: the dev token issuer behind the /idp proxy, and the
+ * project's real catalog. A test adds the other API routes it needs with
+ * server.use(); any other request fails the test.
  */
 export const handlers = [
+  http.get("/api/catalog", () => HttpResponse.json(catalog)),
   http.get("/idp/users", () => HttpResponse.json(idpUsers)),
   http.post("/idp/token", async ({ request }) => {
     const form = new URLSearchParams(await request.text());

@@ -243,6 +243,9 @@ code {
   max-width: 80rem;
   margin: 0 auto;
   padding: 2rem 1.5rem 3rem;
+  /* Focus moves here after a navigation. Without this a long page scrolls
+     its start under the sticky top bar. */
+  scroll-margin-top: 100vh;
 }
 
 .main:focus-visible {
@@ -312,6 +315,16 @@ code {
 
 .btn:active {
   transform: scale(0.98);
+}
+
+a.btn {
+  text-decoration: none;
+}
+
+.btn:disabled {
+  box-shadow: none;
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .btn-primary {
@@ -464,6 +477,234 @@ code {
   }
 }
 
+.alert-body > .btn {
+  justify-self: start;
+  margin-top: 0.25rem;
+}
+
+/* Text for screen readers only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Catalog ---------- */
+
+.hint {
+  color: var(--text-2);
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog-card {
+  gap: 0.5rem;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+/* The link sits at the bottom of its card, whatever the text above it. */
+.catalog-start {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.catalog-card > .hint {
+  margin-bottom: 0.5rem;
+}
+
+.catalog-skeleton {
+  height: 11rem;
+  border-radius: var(--radius-lg);
+}
+
+.suggest-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.suggest-form > .btn {
+  justify-self: start;
+}
+
+.suggest-live {
+  display: grid;
+}
+
+.suggest-note {
+  color: var(--text-2);
+}
+
+.suggest-result {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  overflow-wrap: anywhere;
+}
+
+.suggest-result > .btn {
+  justify-self: start;
+  margin-top: 0.25rem;
+}
+
+.suggest-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+}
+
+.suggest-meta > .badge {
+  border-color: var(--accent-ink);
+  background: transparent;
+}
+
+.suggest-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* ---------- Forms ---------- */
+
+.page-form {
+  width: 100%;
+  max-width: 40rem;
+}
+
+.form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.form-note {
+  color: var(--text-2);
+}
+
+.form-note-prefilled {
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.form-skeleton {
+  height: 4rem;
+}
+
+.form-skeleton-tall {
+  height: 8rem;
+}
+
+/* No gap: the empty error slot must take no room. */
+.field {
+  display: grid;
+  min-width: 0;
+}
+
+.field-label {
+  justify-self: start;
+  font-weight: 600;
+}
+
+.field-help {
+  color: var(--text-2);
+  font-size: 0.8125rem;
+}
+
+.field > .control,
+.field > .control-row {
+  margin-top: 0.375rem;
+}
+
+.control {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  transition: border-color 0.15s var(--ease);
+}
+
+.control:hover {
+  border-color: var(--text-2);
+}
+
+textarea.control {
+  display: block;
+  min-height: 5rem;
+  resize: vertical;
+}
+
+.control[aria-invalid="true"] {
+  border-color: var(--danger-ink);
+  box-shadow: inset 0 0 0 1px var(--danger-ink);
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.control-number {
+  width: 8rem;
+}
+
+.control-unit {
+  color: var(--text-2);
+}
+
+/* Always in the page, so a screen reader hears a message that appears. */
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  color: var(--danger-ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.field-error:not(:empty) {
+  margin-top: 0.375rem;
+}
+
+.field-error-icon {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.125rem;
+}
+
+.form-actions {
+  display: flex;
+}
+
 /* ---------- Demo user picker ---------- */
 
 .picker {
@@ -605,6 +846,16 @@ code {
 
   .btn-icon {
     width: 2.75rem;
+  }
+
+  .catalog-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 16px text keeps iOS from zooming into a focused control. */
+  .control {
+    min-height: 2.75rem;
+    font-size: 1rem;
   }
 }
 

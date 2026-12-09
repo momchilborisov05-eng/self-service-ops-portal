@@ -1,4 +1,12 @@
+import catalogJson from "../../../catalog/catalog.json";
+import type {
+  Catalog,
+  CatalogItem,
+  FieldSpec,
+  PortalRequest,
+} from "../api/types";
 import type { Session } from "../auth/session";
+import { isRecord, isStringArray } from "../lib/guards";
 
 /** One of the dev token issuer's demo users. */
 export interface DemoUserFixture {
@@ -107,4 +115,148 @@ export function sessionFor(
     groups: [...user.groups],
     expiresAt: exp * 1000,
   };
+}
+
+/**
+ * A request as POST /api/requests answers it: Alice's access request, waiting
+ * for approval. Pass the keys a test needs to differ.
+ */
+export function portalRequest(
+  overrides: Partial<PortalRequest> = {},
+): PortalRequest {
+  return {
+    id: "r-1",
+    catalogItemId: "access-request",
+    title: "Access request: billing-db (read)",
+    fields: {
+      application: "billing-db",
+      role: "read",
+      justification: "Quarterly audit of invoices",
+      duration_days: 30,
+    },
+    requester: { sub: alice.sub, name: alice.name },
+    status: "pending_approval",
+    jira: { key: "OPS-1", pending: false },
+    rundeck: { executionId: "", status: "" },
+    createdAt: "2026-12-09T10:00:00Z",
+    updatedAt: "2026-12-09T10:00:00Z",
+    ...overrides,
+  };
+}
+
+function badCatalog(what: string): never {
+  throw new Error(`catalog/catalog.json: ${what}`);
+}
+
+/** One field as GET /api/catalog sends it: the aliases are left out. */
+function toPublicField(raw: unknown): FieldSpec {
+  if (!isRecord(raw)) {
+    return badCatalog("a field is not an object");
+  }
+  const { name, label, type, required } = raw;
+  if (
+    typeof name !== "string" ||
+    typeof label !== "string" ||
+    (type !== "enum" && type !== "text" && type !== "int") ||
+    typeof required !== "boolean"
+  ) {
+    return badCatalog("a field has no name, label, type or required");
+  }
+  const field: FieldSpec = { name, label, type, required };
+  if (isStringArray(raw.options)) {
+    field.options = raw.options;
+  }
+  if (typeof raw.min === "number") {
+    field.min = raw.min;
+  }
+  if (typeof raw.max === "number") {
+    field.max = raw.max;
+  }
+  if (typeof raw.minLength === "number") {
+    field.minLength = raw.minLength;
+  }
+  if (typeof raw.maxLength === "number") {
+    field.maxLength = raw.maxLength;
+  }
+  if (typeof raw.pattern === "string") {
+    field.pattern = raw.pattern;
+  }
+  if (typeof raw.unit === "string") {
+    field.unit = raw.unit;
+  }
+  if (typeof raw.help === "string") {
+    field.help = raw.help;
+  }
+  return field;
+}
+
+function toApproval(raw: unknown): CatalogItem["approval"] {
+  if (!isRecord(raw)) {
+    return badCatalog("an approval is not an object");
+  }
+  const { rule } = raw;
+  if (
+    rule !== "always" &&
+    rule !== "auto_if_equals" &&
+    rule !== "auto_if_at_most"
+  ) {
+    return badCatalog("an approval has an unknown rule");
+  }
+  const approval: CatalogItem["approval"] = { rule };
+  if (typeof raw.field === "string") {
+    approval.field = raw.field;
+  }
+  if (typeof raw.value === "string") {
+    approval.value = raw.value;
+  }
+  if (typeof raw.max === "number") {
+    approval.max = raw.max;
+  }
+  return approval;
+}
+
+/**
+ * The body of GET /api/catalog for a catalog file: what Public() in
+ * internal/catalog keeps. Keywords, aliases, the free-text field and the
+ * Jira and Rundeck mapping never reach the browser.
+ */
+export function toPublicCatalog(raw: unknown): Catalog {
+  if (!isRecord(raw) || !Array.isArray(raw.items)) {
+    return badCatalog("no items");
+  }
+  return {
+    items: raw.items.map((item: unknown): CatalogItem => {
+      if (!isRecord(item)) {
+        return badCatalog("an item is not an object");
+      }
+      const { id, title, description, fields } = item;
+      if (
+        typeof id !== "string" ||
+        typeof title !== "string" ||
+        typeof description !== "string" ||
+        !Array.isArray(fields)
+      ) {
+        return badCatalog("an item has no id, title, description or fields");
+      }
+      return {
+        id,
+        title,
+        description,
+        fields: fields.map(toPublicField),
+        approval: toApproval(item.approval),
+      };
+    }),
+  };
+}
+
+/** The project's real catalog, as the API sends it. */
+export const catalog: Catalog = toPublicCatalog(catalogJson);
+
+/** One item of the real catalog. Throws for an id the catalog does not have. */
+export function catalogItem(id: string): CatalogItem {
+  const item = catalog.items.find((candidate) => candidate.id === id);
+  if (!item) {
+    throw new Error(`The catalog has no item "${id}".`);
+  }
+  return item;
 }

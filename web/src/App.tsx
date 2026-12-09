@@ -3,6 +3,8 @@ import { Navigate, Route, Routes } from "react-router";
 import { RequireAuth, RequireRole } from "./auth/RequireRole";
 import { Layout } from "./components/Layout";
 import { Callback } from "./pages/Callback";
+import { Catalog } from "./pages/Catalog";
+import { NewRequest } from "./pages/NewRequest";
 import { NotFound } from "./pages/NotFound";
 import { Placeholder } from "./pages/Placeholder";
 import { SignIn } from "./pages/SignIn";
@@ -20,11 +22,8 @@ export function App() {
 
         <Route element={<RequireAuth />}>
           <Route path="/" element={<Navigate to="/catalog" replace />} />
-          <Route path="/catalog" element={<Placeholder title="Catalog" />} />
-          <Route
-            path="/new/:itemId"
-            element={<Placeholder title="New request" />}
-          />
+          <Route path="/catalog" element={<Catalog />} />
+          <Route path="/new/:itemId" element={<NewRequest />} />
           <Route
             path="/requests"
             element={<Placeholder title="My requests" />}

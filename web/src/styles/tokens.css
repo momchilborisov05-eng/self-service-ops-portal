@@ -21,6 +21,8 @@
   --text-2: #475467;
   /* Placeholders and decoration only: too faint for text that informs. */
   --text-3: #8a94a6;
+  /* The edge of a form control: at least 3:1 against the page and the cards. */
+  --control-border: #818b9d;
 
   --accent: #0e7490;
   --accent-2: #7c3aed;
@@ -72,6 +74,7 @@
     --text: #eef1f6;
     --text-2: #a3acbd;
     --text-3: #6b7486;
+    --control-border: #6b7486;
 
     --accent-ink: #22d3ee;
 
@@ -100,6 +103,7 @@
   --text: #eef1f6;
   --text-2: #a3acbd;
   --text-3: #6b7486;
+  --control-border: #6b7486;
 
   --accent-ink: #22d3ee;
 

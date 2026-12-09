@@ -167,6 +167,15 @@ describe.each(themes)("contrast in the $theme theme", ({ tokens }) => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(backgrounds)(
+    "--control-border against %s is at least 3:1 for the edge of a control",
+    (background) => {
+      expect(
+        contrast(token("--control-border", tokens), token(background, tokens)),
+      ).toBeGreaterThanOrEqual(3);
+    },
+  );
+
   it("--accent-ink against --bg is at least 3:1 for the focus outline", () => {
     expect(
       contrast(token("--accent-ink", tokens), token("--bg", tokens)),
