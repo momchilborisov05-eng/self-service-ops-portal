@@ -2,6 +2,8 @@ module github.com/momchilborisov05-eng/self-service-ops-portal
 
 go 1.27
 
+ignore ./web/node_modules
+
 require (
 	github.com/anthropics/anthropic-sdk-go/v2 v2.19.0
 	github.com/coreos/go-oidc/v3 v3.22.0

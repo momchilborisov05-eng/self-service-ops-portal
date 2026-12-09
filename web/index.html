@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Northwind Ops Portal: a demo self-service portal for operations requests, with approvals and an audit log. Jira and Rundeck are simulated locally."
+    />
+    <title>Northwind Ops Portal</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!--
+      Sets the theme before the first paint, so the page never flashes in the
+      wrong one. Order: ?theme=, then the stored choice, then the OS setting.
+      ?theme= is for one visit (the screenshots use it) and is never stored.
+      ?motion=0 turns animations off. src/themeScript.test.ts runs this script.
+    -->
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var params = new URLSearchParams(window.location.search);
+        var theme = params.get("theme");
+        if (theme !== "light" && theme !== "dark") {
+          try {
+            theme = window.localStorage.getItem("ops-theme");
+          } catch (error) {
+            theme = null;
+          }
+        }
+        if (theme !== "light" && theme !== "dark") {
+          var osDark =
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches;
+          theme = osDark ? "dark" : "light";
+        }
+        root.dataset.theme = theme;
+        if (params.get("motion") === "0") {
+          root.dataset.motion = "off";
+        }
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+  </head>
+  <body>
+    <noscript>This app needs JavaScript. Turn it on and reload the page.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

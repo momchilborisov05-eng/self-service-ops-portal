@@ -1,0 +1,630 @@
+/*
+ * The app's styles: plain CSS on the tokens of tokens.css.
+ * Font sizes follow one scale: 0.75 / 0.8125 / 0.875 / 1 / 1.25 / 1.5 rem.
+ * Text that informs uses --text or --text-2; coloured text uses an ink token.
+ */
+
+/* ---------- Base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--accent-ink);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* A command that wraps keeps a whole box on each line. */
+code {
+  padding: 0.0625rem 0.3125rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* The outline is the focus indicator everywhere. It is never removed from a
+   control: only the page area, which takes focus after navigation, hides it. */
+:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* ---------- Frame ---------- */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 20;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* Two soft glows behind the page. Decoration only. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.glow {
+  position: absolute;
+  width: 44rem;
+  height: 44rem;
+  border-radius: 50%;
+}
+
+.glow-a {
+  top: -22rem;
+  left: -14rem;
+  background: radial-gradient(closest-side, var(--accent), transparent);
+  opacity: 0.14;
+}
+
+.glow-b {
+  top: -12rem;
+  right: -20rem;
+  background: radial-gradient(closest-side, var(--accent-2), transparent);
+  opacity: 0.1;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+
+.topbar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  max-width: 80rem;
+  min-height: 3.75rem;
+  margin: 0 auto;
+  padding: 0.5rem 1.5rem;
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.brand-mark {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+}
+
+.brand-name {
+  white-space: nowrap;
+}
+
+/* The gap leaves room for a focus outline between two links. */
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+
+.nav-link:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+}
+
+.nav-link[aria-current="page"] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem 0.75rem;
+  margin-left: auto;
+}
+
+.user {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+}
+
+.user-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+}
+
+.main:focus-visible {
+  outline: none;
+}
+
+.footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+/* ---------- Pages ---------- */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  animation: page-in 0.24s var(--ease) both;
+}
+
+.page-narrow {
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding-top: clamp(0rem, 6vh, 4rem);
+}
+
+.lead {
+  color: var(--text-2);
+  font-size: 1rem;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s var(--ease),
+    border-color 0.15s var(--ease),
+    box-shadow 0.15s var(--ease),
+    color 0.15s var(--ease),
+    transform 0.15s var(--ease);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)) border-box;
+  box-shadow: var(--shadow-sm);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  box-shadow: var(--shadow-glow);
+}
+
+.btn-secondary {
+  border-color: var(--border-strong);
+  background: var(--surface-strong);
+  color: var(--text);
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent-ink);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-2);
+}
+
+.btn-ghost:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+}
+
+.btn-icon {
+  width: 2.5rem;
+  padding: 0;
+}
+
+/* ---------- Cards, badges, alerts, skeleton ---------- */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Glass where the browser can blur what is behind. Solid everywhere else. */
+@supports ((-webkit-backdrop-filter: blur(12px)) or (backdrop-filter: blur(12px))) {
+  .topbar,
+  .card {
+    background: var(--surface);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}
+
+.badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.375rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.badge-info {
+  border-color: transparent;
+  background: var(--info-soft);
+  color: var(--info-ink);
+}
+
+.badge-accent {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.badge-warning {
+  border-color: transparent;
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+}
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid;
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.alert-warning {
+  border-color: color-mix(in srgb, var(--warning-ink) 30%, var(--bg-elev));
+  background: var(--warning-soft);
+}
+
+.alert-danger {
+  border-color: color-mix(in srgb, var(--danger-ink) 30%, var(--bg-elev));
+  background: var(--danger-soft);
+}
+
+.alert-icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.0625rem;
+}
+
+.alert-warning .alert-icon {
+  color: var(--warning-ink);
+}
+
+.alert-danger .alert-icon {
+  color: var(--danger-ink);
+}
+
+.alert-body {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.skeleton {
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--border) 25%, var(--border-strong) 50%, var(--border) 75%) 0 0 / 200% 100%;
+  animation: skeleton 1.4s linear infinite;
+}
+
+@keyframes skeleton {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------- Demo user picker ---------- */
+
+.picker {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.picker > .btn {
+  justify-self: start;
+}
+
+.picker-note {
+  color: var(--text-2);
+}
+
+.picker-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picker-skeleton {
+  height: 3.5rem;
+}
+
+.picker-user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface-strong);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s var(--ease),
+    box-shadow 0.15s var(--ease),
+    transform 0.15s var(--ease);
+}
+
+.picker-user:hover:enabled {
+  border-color: var(--accent-ink);
+  box-shadow: var(--shadow-glow);
+  transform: translateY(-1px);
+}
+
+.picker-user:active:enabled {
+  transform: scale(0.99);
+}
+
+.picker-user:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.picker-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.picker-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 45rem) {
+  .topbar-inner {
+    gap: 0.375rem 0.75rem;
+    padding: 0.5rem 1rem;
+  }
+
+  /* Signed out, the title and the theme toggle share one row: on a narrow
+     screen the title gives way and its name wraps. */
+  .brand-group {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .brand-name {
+    white-space: normal;
+  }
+
+  /* Signed in, the nav takes its own row under the title, then the user row. */
+  .nav,
+  .nav + .topbar-actions {
+    flex: 1 1 100%;
+  }
+
+  /* Taller to tap, and narrower so three links share a row at 320px. */
+  .nav-link {
+    min-height: 2.5rem;
+    padding-inline: 0.625rem;
+  }
+
+  /* The user takes what the two buttons leave; the name and the role stack
+     when that is too narrow for both. */
+  .user {
+    flex: 1 1 0;
+  }
+
+  .main {
+    padding: 1.5rem 1rem 2.5rem;
+  }
+
+  .footer {
+    padding-inline: 1rem;
+  }
+
+  .card {
+    padding: 1.25rem;
+  }
+
+  /* 16px text and a 44px target for buttons on touch screens. */
+  .btn {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+
+  .btn-icon {
+    width: 2.75rem;
+  }
+}
+
+/* A sticky bar would cover too much of a phone held sideways. */
+@media (max-height: 32.5rem) {
+  .topbar {
+    position: static;
+  }
+}
+
+/* ---------- Motion off ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:root[data-motion="off"] * {
+  animation: none !important;
+  transition: none !important;
+}

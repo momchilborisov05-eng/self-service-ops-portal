@@ -1,0 +1,116 @@
+/*
+ * Design tokens. The base values come from the portfolio design system; the
+ * accents are this project's own.
+ *
+ * The dark values stand twice, with the same declarations: once for a visitor
+ * whose OS is dark and who has not chosen a theme, once for data-theme="dark".
+ * styles/tokens.test.ts compares the two blocks and checks the contrast of
+ * every text colour, so change a colour here and run the tests.
+ */
+
+:root {
+  color-scheme: light;
+
+  --bg: #f7f8fa;
+  --bg-elev: #ffffff;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-strong: #ffffff;
+  --border: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
+  --text: #0b1220;
+  --text-2: #475467;
+  /* Placeholders and decoration only: too faint for text that informs. */
+  --text-3: #8a94a6;
+
+  --accent: #0e7490;
+  --accent-2: #7c3aed;
+  --accent-ink: #0e7490;
+
+  /* Status colours, for soft fills only. */
+  --success: #12b76a;
+  --warning: #f79009;
+  --danger: #f04438;
+  --info: #2e90fa;
+
+  /* Ink: coloured text, icons and borders. */
+  --success-ink: #067647;
+  --warning-ink: #b54708;
+  --danger-ink: #b42318;
+  --info-ink: #175cd3;
+
+  /* Soft backgrounds: opaque, so the ink on them has a known contrast. */
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
+  --success-soft: color-mix(in srgb, var(--success) 12%, var(--bg-elev));
+  --warning-soft: color-mix(in srgb, var(--warning) 12%, var(--bg-elev));
+  --danger-soft: color-mix(in srgb, var(--danger) 12%, var(--bg-elev));
+  --info-soft: color-mix(in srgb, var(--info) 12%, var(--bg-elev));
+
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-md: 0 8px 24px -8px rgba(16, 24, 40, 0.14);
+  --shadow-glow: 0 0 0 1px var(--border), 0 12px 32px -12px color-mix(in srgb, var(--accent) 35%, transparent);
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --bg: #0a0b10;
+    --bg-elev: #11131a;
+    --surface: rgba(22, 25, 34, 0.66);
+    --surface-strong: #161922;
+    --border: rgba(255, 255, 255, 0.07);
+    --border-strong: rgba(255, 255, 255, 0.12);
+    --text: #eef1f6;
+    --text-2: #a3acbd;
+    --text-3: #6b7486;
+
+    --accent-ink: #22d3ee;
+
+    --success-ink: #47cd89;
+    --warning-ink: #fdb022;
+    --danger-ink: #f97066;
+    --info-ink: #53b1fd;
+
+    /* The accent itself is too dark to tint a dark surface: mix the ink. */
+    --accent-soft: color-mix(in srgb, var(--accent-ink) 14%, var(--bg-elev));
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0a0b10;
+  --bg-elev: #11131a;
+  --surface: rgba(22, 25, 34, 0.66);
+  --surface-strong: #161922;
+  --border: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --text: #eef1f6;
+  --text-2: #a3acbd;
+  --text-3: #6b7486;
+
+  --accent-ink: #22d3ee;
+
+  --success-ink: #47cd89;
+  --warning-ink: #fdb022;
+  --danger-ink: #f97066;
+  --info-ink: #53b1fd;
+
+  /* The accent itself is too dark to tint a dark surface: mix the ink. */
+  --accent-soft: color-mix(in srgb, var(--accent-ink) 14%, var(--bg-elev));
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+}
