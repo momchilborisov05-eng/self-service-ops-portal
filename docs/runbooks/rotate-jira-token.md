@@ -7,9 +7,9 @@ The portal is the source of truth for requests. Jira is a mirror. Updates for Ji
 ## Steps
 
 1. Create a new token. Sign in to the Atlassian account that `JIRA_EMAIL` belongs to, open the account settings, go to Security, then API tokens, and create a token. Give it a name with the date. Copy it once. Do not paste it into chat, tickets or logs.
-2. Put the new token in the place your environment keeps `JIRA_API_TOKEN` (the secret store or the `.env` file for a local run). Keep the old token active for now.
+2. Put the new token in the place your environment keeps `JIRA_API_TOKEN` (the secret store, or the shell environment of the API process for a local run). Keep the old token active for now.
 3. Restart the API so it reads the new value. The API never prints the token. The startup log shows `JIRA_API_TOKEN` as `[redacted]`.
-4. Check that Jira updates drain. Create or approve a test request, and open the request detail page. The Jira row should show the ticket key and no pending marker. In the API, `jira.pending` is `false` once nothing is queued. Requests that waited during the change catch up on the next poller passes (every `POLL_INTERVAL`, default 5 seconds), as soon as their retry time has come. After a long outage a request can wait up to 30 minutes for its next attempt.
+4. Check that Jira updates drain. Create or approve a test request, then read it from the API with a bearer token and confirm `jira.pending` is `false`. For example, in PowerShell: `(Invoke-RestMethod -Uri http://localhost:8080/api/requests/<id> -Headers @{Authorization="Bearer $token"}).request.jira`, or with curl: `curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/requests/<id>`. The request detail page cannot confirm the drain on its own: once a ticket exists it shows only the ticket key, even while updates are still queued (`jira.pending` is `true` until the queue is empty). Requests that waited during the change catch up on the next poller passes (every `POLL_INTERVAL`, default 5 seconds), as soon as their retry time has come. After a long outage a request can wait up to 30 minutes for its next attempt.
 5. Revoke the old token in the Atlassian account settings.
 
 ## If something goes wrong

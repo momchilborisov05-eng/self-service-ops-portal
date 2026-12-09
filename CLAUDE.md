@@ -47,6 +47,7 @@ Web (from `web/`, use `npm.cmd` in PowerShell):
 - Go dependencies are limited to go-oidc, go-jose and the Anthropic SDK. No web framework, no router library, no AWS SDK in phase 1.
 - Non-idempotent outbound calls (Jira create and comment, Rundeck run) retry only on 429, 503 and refused connections.
 - Request validation counts Unicode code points of the trimmed text, in Go and in TypeScript. Change `testdata/field_cases.json` when the rules change, so both sides keep agreeing.
+- Before a commit, `go test ./...` and `npm test` must both be green.
 - The repository is private. Do not change its visibility.
 - Plain English in docs, no em dashes, no marketing words.
 

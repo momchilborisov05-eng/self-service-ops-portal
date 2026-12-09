@@ -39,14 +39,14 @@ Ops teams answer the same few requests all day: "give me read access to the CRM"
 
 ```mermaid
 flowchart LR
-    U[React app] -->|POST /api/requests<br/>Bearer token| A[Go API]
-    A -->|verify token, check role| S[(Store)]
+    U[React app] -->|POST /api/requests with token| A[Go API: verify token, check role]
+    A -->|save request| S[(Store)]
     A -->|queue Jira update| O[Jira outbox]
-    A -->|approved: conditional<br/>approved to running write| S
+    A -->|conditional write approved to running| S
     A -->|start job| R[Rundeck]
     P[Poller] -->|execution status| R
     P -->|finish or fail request| S
-    P -->|send queued updates<br/>retry with backoff| J[Jira Service Management]
+    P -->|send queued updates, retry with backoff| J[Jira Service Management]
     O --> P
 ```
 
