@@ -17,6 +17,10 @@ import (
 // Non-idempotent calls (Idempotent false) retry only on 429, 503 and refused
 // connections, so a slow or half-failed server never sees the same side effect
 // twice. Idempotent calls also retry on other 5xx statuses and timeouts.
+//
+// This rule covers one HTTP call. A caller that repeats the whole operation
+// later, like the Jira outbox, gets at-least-once delivery instead: see
+// Service.syncJira.
 type Retry struct {
 	Attempts   int // total attempts including the first; values below 1 mean 1
 	BaseDelay  time.Duration

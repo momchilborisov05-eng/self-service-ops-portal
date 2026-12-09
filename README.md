@@ -2,9 +2,9 @@
 
 A portal where employees ask for routine ops work (access, a service restart, a dev environment, a secret rotation), the right people approve it, and Rundeck does it. Every request is mirrored to a Jira Service Management ticket and kept in an audit trail.
 
-Status: Phase 1 of 3: Go API, React app, Jira SM and Rundeck clients, OIDC/RBAC and the AI suggestion run locally. AWS (Terraform) and Kubernetes come in phases 2 and 3. Nothing is deployed.
+Phase 1 of 3: Go API, React app, Jira SM and Rundeck clients, OIDC/RBAC and the AI suggestion run locally. AWS (Terraform) and Kubernetes come in phases 2 and 3. Nothing is deployed.
 
-Northwind, the company in the demo data, is fictional. The sign-in server, the Jira service and the Rundeck service in this repository are local fakes, written from the public API documentation. The clients have not been run against a real Jira or a real Rundeck.
+Northwind, the company in the demo data, is fictional. The sign-in server, the Jira service and the Rundeck service in this repository are local fakes, written from the public API documentation. The clients have not been run against a real Jira or a real Rundeck. The live Claude suggestion call and the web app's OIDC redirect sign-in mode have never been run against the real services either. Only the offline suggester and the demo sign-in are exercised.
 
 ## Why
 

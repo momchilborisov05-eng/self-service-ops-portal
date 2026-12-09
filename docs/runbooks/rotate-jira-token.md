@@ -4,6 +4,8 @@ The API signs in to Jira Service Management with the account in `JIRA_EMAIL` and
 
 The portal is the source of truth for requests. Jira is a mirror. Updates for Jira (new ticket, comments, status changes) wait in a queue per request. A 401 from Jira is not treated as final, so those updates are retried with a backoff (30 seconds, doubled after each failure, at most 30 minutes). Nothing is lost while the old token is invalid.
 
+Delivery to Jira is at least once. If a call times out after Jira already accepted it, the portal sends it again later, so an operator may find a duplicate ticket or a duplicate comment for one request. Close the duplicate by hand. A lookup before re-creating a ticket is planned for phase 2.
+
 ## Steps
 
 1. Create a new token. Sign in to the Atlassian account that `JIRA_EMAIL` belongs to, open the account settings, go to Security, then API tokens, and create a token. Give it a name with the date. Copy it once. Do not paste it into chat, tickets or logs.

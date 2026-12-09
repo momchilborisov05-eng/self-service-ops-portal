@@ -420,9 +420,9 @@ func (s *Service) appendEvent(ctx context.Context, r Request, at time.Time, from
 // Jira key.
 func requestLog(log *slog.Logger, r Request) *slog.Logger {
 	if r.JiraKey == "" {
-		return log.With("request", r.ID)
+		return log.With("request_id", r.ID)
 	}
-	return log.With("request", r.ID, "jira", r.JiraKey)
+	return log.With("request_id", r.ID, "jira", r.JiraKey)
 }
 
 // statusOps is the comment for a status change and, when the item maps the
@@ -496,6 +496,11 @@ func JiraBackoff(attempts int) time.Duration {
 // retry state. Before JiraNextAttempt it does nothing, so a status change does
 // not wait on a Jira that is known to be down.
 //
+// Delivery to Jira is at least once. httpx retries one HTTP call only when it
+// is safe, but this outbox repeats the whole operation later, so a timeout
+// after Jira accepted a create or a comment can produce a duplicate ticket or
+// comment. Looking for an existing ticket before re-creating is phase 2 work.
+//
 // One sync per request runs at a time in this process; a second one waits
 // and then sees what the first one sent. It runs on its own ExternalTimeout,
 // detached from the caller's cancellation so a client that hangs up does not
@@ -507,7 +512,7 @@ func (s *Service) syncJira(ctx context.Context, id string) (bool, error) {
 
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.externalTimeout)
 	defer cancel()
-	log := s.log.With("request", id)
+	log := s.log.With("request_id", id)
 
 	r, err := s.store.Get(ctx, id)
 	if err != nil {
