@@ -16,15 +16,15 @@ export function Timeline({
     <ol className="timeline" aria-labelledby={labelledBy}>
       {ordered.map((event) => (
         <li className="timeline-item" key={event.seq}>
+          <p className="timeline-meta">
+            <time dateTime={event.at}>{formatTime(event.at)}</time>,{" "}
+            <span>{event.actor.name}</span>
+          </p>
           <p className="timeline-head">
             <span className="timeline-action">{actionLabel(event.action)}</span>{" "}
             <span className="timeline-change">
               {changeText(event.from, event.to)}
             </span>
-          </p>
-          <p className="timeline-meta">
-            <span>{event.actor.name}</span>,{" "}
-            <time dateTime={event.at}>{formatTime(event.at)}</time>
           </p>
           {event.comment ? (
             <p className="timeline-note">{event.comment}</p>

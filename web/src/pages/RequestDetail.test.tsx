@@ -72,7 +72,12 @@ function sleep(ms: number): Promise<void> {
 }
 
 async function findTitle(title = TITLE): Promise<HTMLElement> {
-  return screen.findByRole("heading", { level: 1, name: title });
+  // The first render of a file is slow on a busy machine.
+  return screen.findByRole(
+    "heading",
+    { level: 1, name: title },
+    { timeout: 4000 },
+  );
 }
 
 describe("the request page", () => {
@@ -88,9 +93,9 @@ describe("the request page", () => {
     expect(chip).toHaveClass("chip-warning");
     expect(heading.parentElement).toContainElement(chip);
 
-    await waitFor(() => {
-      expect(valueOf("Application")).toBe("billing-db");
-    });
+    // The labels come from the catalog, which is a request of its own.
+    await screen.findByText("Application", { selector: "dt" });
+    expect(valueOf("Application")).toBe("billing-db");
     expect(valueOf("Role")).toBe("read");
     expect(valueOf("Justification")).toBe("Quarterly audit of invoices");
     expect(valueOf("Duration")).toBe("30 days");
@@ -102,6 +107,9 @@ describe("the request page", () => {
     expect(items).toHaveLength(2);
     expect(items[1]).toHaveTextContent("Sent for approval");
     expect(items[1]).toHaveTextContent("submitted -> pending_approval");
+    expect(items[1]?.textContent).toMatch(
+      /UTC.*Sent for approval.*submitted -> pending_approval/,
+    );
     expect(items[0]).toHaveTextContent("Alice Petrova");
   });
 

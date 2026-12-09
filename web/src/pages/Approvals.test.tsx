@@ -308,6 +308,9 @@ describe("Reject", () => {
     expect(field).toHaveFocus();
     expect(field).not.toHaveAttribute("aria-invalid", "true");
     expect(reject).toHaveAttribute("aria-expanded", "true");
+    const form = field.closest("form");
+    expect(form?.id).toBeTruthy();
+    expect(reject).toHaveAttribute("aria-controls", form?.id);
     expect(send(row)).toBeInTheDocument();
     expect(
       within(row).getByRole("button", { name: /^Keep it/ }),
@@ -442,7 +445,7 @@ describe("Reject", () => {
     },
   );
 
-  it("says in the row that you can't reject your own request after a 403 self_approval", async () => {
+  it("shows the same own-request message after a 403 self_approval on a rejection", async () => {
     const { row, user } = await openReject([restart], () =>
       apiError(403, "self_approval", "Approvers cannot decide their own."),
     );
@@ -451,7 +454,7 @@ describe("Reject", () => {
     await user.click(send(row));
 
     expect(await within(row).findByRole("alert")).toHaveTextContent(
-      "You can't reject your own request.",
+      "You can't approve your own request.",
     );
   });
 

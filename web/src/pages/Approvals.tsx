@@ -40,6 +40,7 @@ function ApprovalRow({
   const rejectRef = useRef<HTMLButtonElement>(null);
   const fieldId = useId();
   const errorId = `${fieldId}-error`;
+  const formId = `${fieldId}-form`;
   const busy = decision.isPending || decision.isSuccess;
   const suffix = (
     <>
@@ -54,7 +55,7 @@ function ApprovalRow({
     }
   }, [rejecting]);
 
-  function failed(error: ApiError, action: "approve" | "reject") {
+  function failed(error: ApiError) {
     if (error.status === 409) {
       onConflict();
       return;
@@ -65,9 +66,10 @@ function ApprovalRow({
       fieldRef.current?.focus();
       return;
     }
+    // One message for both actions: the API has one error for them.
     setRowError(
       error.code === "self_approval"
-        ? `You can't ${action} your own request.`
+        ? "You can't approve your own request."
         : error.message,
     );
   }
@@ -79,7 +81,7 @@ function ApprovalRow({
       { id: request.id, action, comment: action === "reject" ? comment : "" },
       {
         onError: (error) => {
-          failed(error, action);
+          failed(error);
         },
       },
     );
@@ -119,6 +121,7 @@ function ApprovalRow({
             ref={rejectRef}
             disabled={busy}
             aria-expanded={rejecting}
+            aria-controls={rejecting ? formId : undefined}
             onClick={() => {
               setRejecting(true);
             }}
@@ -131,6 +134,7 @@ function ApprovalRow({
       {rejecting ? (
         <form
           className="approval-reject"
+          id={formId}
           noValidate
           onSubmit={(event) => {
             event.preventDefault();

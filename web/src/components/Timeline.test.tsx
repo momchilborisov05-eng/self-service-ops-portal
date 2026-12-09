@@ -68,6 +68,11 @@ describe("Timeline", () => {
       within(third).getByText("pending_approval -> approved"),
     ).toBeInTheDocument();
 
+    // Time, actor, action, change: in that order.
+    expect(third.textContent).toMatch(
+      /9 Dec 2026, 10:05 UTC.*Bob Ivanov.*Approved.*pending_approval -> approved/,
+    );
+
     expect(within(first).getByText("Alice Petrova")).toBeInTheDocument();
     // The first event has no status before it.
     expect(within(first).getByText("submitted")).toBeInTheDocument();
