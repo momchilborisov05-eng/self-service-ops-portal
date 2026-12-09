@@ -34,12 +34,19 @@ export function unauthorized(): Response {
 }
 
 /**
- * The default handlers: the dev token issuer behind the /idp proxy, and the
- * project's real catalog. A test adds the other API routes it needs with
+ * The default handlers: the dev token issuer behind the /idp proxy, the
+ * project's real catalog, and an API that holds no requests yet (empty lists,
+ * and 404 for any single request). A test adds what it needs with
  * server.use(); any other request fails the test.
  */
 export const handlers = [
   http.get("/api/catalog", () => HttpResponse.json(catalog)),
+  http.get("/api/requests", () => HttpResponse.json({ items: [] })),
+  http.get("/api/approvals", () => HttpResponse.json({ items: [] })),
+  http.get("/api/audit", () => HttpResponse.json({ items: [] })),
+  http.get("/api/requests/:id", () =>
+    apiError(404, "not_found", "The request was not found."),
+  ),
   http.get("/idp/users", () => HttpResponse.json(idpUsers)),
   http.post("/idp/token", async ({ request }) => {
     const form = new URLSearchParams(await request.text());

@@ -3,6 +3,7 @@ import type {
   Catalog,
   CatalogItem,
   FieldSpec,
+  PortalEvent,
   PortalRequest,
 } from "../api/types";
 import type { Session } from "../auth/session";
@@ -140,6 +141,23 @@ export function portalRequest(
     rundeck: { executionId: "", status: "" },
     createdAt: "2026-12-09T10:00:00Z",
     updatedAt: "2026-12-09T10:00:00Z",
+    ...overrides,
+  };
+}
+
+/**
+ * One entry of a request's history: Alice submitting r-1. Pass the keys a
+ * test needs to differ.
+ */
+export function portalEvent(overrides: Partial<PortalEvent> = {}): PortalEvent {
+  return {
+    requestId: "r-1",
+    seq: 1,
+    at: "2026-12-09T10:00:00Z",
+    actor: { sub: alice.sub, name: alice.name },
+    action: "submitted",
+    from: "",
+    to: "submitted",
     ...overrides,
   };
 }

@@ -14,6 +14,7 @@ import {
 } from "react";
 import { MemoryRouter, useLocation } from "react-router";
 
+import { PollIntervalContext } from "../api/hooks";
 import { createQueryClient } from "../api/queryClient";
 import { App } from "../App";
 import { AuthProvider } from "../auth/AuthProvider";
@@ -29,6 +30,8 @@ export interface RenderOptions {
   route?: string;
   /** Sign this demo user in before the first render. */
   as?: DemoUserFixture;
+  /** How often a request that is still moving is asked for again. */
+  pollMs?: number;
 }
 
 /** What every render helper adds to Testing Library's own result. */
@@ -91,7 +94,7 @@ function setUp(options: RenderOptions) {
 
   // The same providers as main.tsx, with a memory router for the browser one.
   function Wrapper({ children }: { children: ReactNode }) {
-    return (
+    const tree = (
       <StrictMode>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
@@ -102,6 +105,13 @@ function setUp(options: RenderOptions) {
           </AuthProvider>
         </QueryClientProvider>
       </StrictMode>
+    );
+    return options.pollMs === undefined ? (
+      tree
+    ) : (
+      <PollIntervalContext.Provider value={options.pollMs}>
+        {tree}
+      </PollIntervalContext.Provider>
     );
   }
 

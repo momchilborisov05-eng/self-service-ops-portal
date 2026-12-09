@@ -182,3 +182,31 @@ describe.each(themes)("contrast in the $theme theme", ({ tokens }) => {
     ).toBeGreaterThanOrEqual(3);
   });
 });
+
+// The status chips (.chip-<tone> in app.css) put these inks on these
+// backgrounds. A chip is small text, so each pair has to pass in the light
+// block and in both dark blocks. Vitest blanks app.css, so the pairs are
+// named here: change a chip's colours there and here together.
+const chipThemes = [
+  { theme: "light", tokens: light },
+  { theme: "dark by attribute", tokens: new Map([...light, ...darkByAttribute]) },
+  { theme: "dark by media query", tokens: new Map([...light, ...darkByMedia]) },
+];
+const chipPairs = [
+  { tone: "neutral", ink: "--text-2", background: "--surface-strong" },
+  { tone: "info", ink: "--info-ink", background: "--info-soft" },
+  { tone: "success", ink: "--success-ink", background: "--success-soft" },
+  { tone: "warning", ink: "--warning-ink", background: "--warning-soft" },
+  { tone: "danger", ink: "--danger-ink", background: "--danger-soft" },
+];
+
+describe.each(chipThemes)("the status chips in the $theme theme", ({ tokens }) => {
+  it.each(chipPairs)(
+    "the $tone chip ($ink on $background) is at least 4.5:1",
+    ({ ink, background }) => {
+      expect(
+        contrast(token(ink, tokens), token(background, tokens)),
+      ).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+});

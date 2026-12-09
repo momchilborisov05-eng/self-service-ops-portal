@@ -789,8 +789,253 @@ textarea.control {
   overflow-wrap: anywhere;
 }
 
-/* ---------- Phones ---------- */
+/* ---------- Requests, approvals, audit ---------- */
 
+/* A heading with something beside it: a status chip or a switch. */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+}
+
+.page-head > h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The pressed state has a filled background, so it does not rest on the
+   colour of the text alone. */
+.btn[aria-pressed="true"] {
+  border-color: var(--accent-ink);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+/* The label says the status; the tint repeats it. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  padding: 0 0.625rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.chip-neutral {
+  border-color: var(--border-strong);
+  background: var(--surface-strong);
+  color: var(--text-2);
+}
+
+.chip-info {
+  background: var(--info-soft);
+  color: var(--info-ink);
+}
+
+.chip-success {
+  background: var(--success-soft);
+  color: var(--success-ink);
+}
+
+.chip-warning {
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+}
+
+.chip-danger {
+  background: var(--danger-soft);
+  color: var(--danger-ink);
+}
+
+/* A wide table scrolls inside this box, and the page never does. */
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.75rem 1rem;
+  vertical-align: top;
+}
+
+.data-table th {
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.data-table tbody tr + tr td {
+  border-top: 1px solid var(--border);
+}
+
+/* A cell that holds a request title keeps room for it, so a narrow screen
+   scrolls the table instead of breaking the title into single words. */
+.data-table td:has(> a) {
+  min-width: 12rem;
+}
+
+/* Names and action labels stay on one line. */
+.data-table td:not(:has(> a)) {
+  white-space: nowrap;
+}
+
+.cell-time {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cell-change {
+  font-family: var(--mono);
+  /* The log stores "a -> b": show those characters, not a drawn arrow. */
+  font-variant-ligatures: none;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+
+.detail-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.detail-row {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.detail-row dt {
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.detail-row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.timeline {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The line on the left joins the events into one history. */
+.timeline-item {
+  display: grid;
+  gap: 0.125rem;
+  padding: 0 0 1.125rem 1.25rem;
+  border-left: 2px solid var(--border-strong);
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 0.625rem;
+}
+
+.timeline-action {
+  font-weight: 600;
+}
+
+.timeline-change {
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-variant-ligatures: none;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.timeline-meta {
+  color: var(--text-2);
+  font-size: 0.8125rem;
+}
+
+.timeline-note {
+  max-width: 65ch;
+  overflow-wrap: anywhere;
+}
+
+.approval-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.approval-row {
+  gap: 0.875rem;
+  padding: 1rem 1.25rem;
+}
+
+.approval-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.approval-what {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.approval-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.approval-reject {
+  display: grid;
+  gap: 0.375rem;
+  max-width: 36rem;
+}
+
+.approval-reject .approval-actions {
+  margin-top: 0.375rem;
+}
+
+/* ---------- Phones ---------- */
 @media (max-width: 45rem) {
   .topbar-inner {
     gap: 0.375rem 0.75rem;
